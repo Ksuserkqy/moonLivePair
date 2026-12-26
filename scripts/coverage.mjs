@@ -11,10 +11,18 @@ const folder = mkdtempDisposableSync('_build/coverage-');
 const minimum = 95;
 const rows = [];
 try {
-  // A fresh target directory prevents hits from a previous run masking a gap.
+  // "coverage analyze" discovers old traces elsewhere under the project,
+  // even with a fresh target. Give the reporter only this run's inputs.
   const output = join(folder.path, 'lines.json');
-  execFileSync('moon', ['coverage','analyze','--target-dir',folder.path,
-    '--','-f','coveralls','-o',output], {stdio:'inherit'});
+  execFileSync('moon', ['test','--target','js','--enable-coverage','--deny-warn',
+    '--target-dir',folder.path], {stdio:'inherit'});
+  const entries = readdirSync(folder.path, {recursive:true});
+  const traces = entries.filter(name => name.endsWith('.trace.source'));
+  const logs = entries.filter(name => /^moonbit_coverage_.*\.txt$/.test(name));
+  assert.ok(logs.length && traces.length, 'Missing coverage inputs');
+  execFileSync('moon', ['coverage','report','-f','coveralls','-o',output,
+    ...logs.flatMap(name => ['-t', join(folder.path,name)]),
+    ...traces.map(name => join(folder.path,name))], {stdio:'inherit'});
   const {source_files: files} = JSON.parse(readFileSync(output, 'utf8'));
   for (const pkg of ['audit','metadata','report']) {
     const expected = readdirSync(pkg)
