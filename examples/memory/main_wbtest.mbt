@@ -1,14 +1,16 @@
 ///|
 test "embedded HEIC/MOV survive renaming and splitting is detectable" {
   let source = [("photo.heic", still), ("clip.mov", motion)]
-  let report = audit_buffers(source, [
+  let report = @audit.verify_bytes(source, [
     ("renamed.mov", motion),
     ("copy.HEIC", still),
   ])
   assert_eq(report.original_pairs, 1)
   assert_eq(report.complete_byte_identical_pairs, 1)
   assert_false(report.review)
-  assert_eq(report.files[0].exact_copies, ["copy.HEIC"])
+  assert_eq(report.files[0].source, "O1")
+  assert_eq(report.files[0].exact_copies, ["B2"])
+  assert_eq(report.files[1].exact_copies, ["B1"])
   let plan = @audit.preview(report, ["O1", "B1"]).unwrap()
   assert_eq(plan.decision, "block")
   assert_eq(plan.split_groups, [1])
@@ -18,14 +20,61 @@ test "embedded HEIC/MOV survive renaming and splitting is detectable" {
 ///|
 test "equivalent identifiers in converted JPEG and HEIC do not establish an exact copy" {
   let source = [("photo.heic", still), ("clip.mov", motion)]
-  let report = audit_buffers(source, [
-    ("renamed.mov", motion),
-    ("photo.jpg", jpeg),
-  ])
+  let report = @audit.verify_bytes(
+    source,
+    [("renamed.mov", motion), ("photo.jpg", jpeg)],
+    redact=false,
+  )
   assert_eq(report.original_pairs, 1)
   assert_eq(report.complete_byte_identical_pairs, 0)
   assert_eq(report.files[0].changed_copies, ["photo.jpg"])
   assert_true(report.review)
+}
+
+///|
+test "anonymous byte inputs retain collisions and flag the last lost role" {
+  let sources = [("album/one.HEIC", still), ("album/film.mov", motion)]
+  let backups = [
+    ("ALBUM/ONE.heic", grid_still),
+    ("copy.MOV", motion),
+    ("album/one.HEIC", b""),
+  ]
+  let result = @audit.verify_bytes(sources, backups)
+  assert_eq(result.original_pairs, 1)
+  assert_eq(result.complete_byte_identical_pairs, 0)
+  assert_eq(result.files[0].changed_copies, ["B1"])
+  assert_eq(result.unresolved_backup[0].name, "B3")
+  assert_eq(result.checklist.items[0].source, "O1")
+  assert_eq(result.checklist.items[0].occupied_by, ["B1", "B3"])
+  assert_eq(result.checklist.total_bytes, still.length().to_string())
+  let impact = @audit.preview(result, ["O1", "O2"]).unwrap()
+  assert_eq(impact.decision, "block")
+  assert_eq(impact.lost_roles, ["O1"])
+  let text = Json::Json(result).stringify()
+  assert_false(text.contains("album"))
+  assert_false(text.contains("ALBUM"))
+  assert_false(text.contains("copy.MOV"))
+  assert_false(text.contains("01900000-0000-4100-8000-000000000001"))
+}
+
+///|
+test "identical inputs with unknown media and repeated roles still need review" {
+  let inputs = [
+    ("photo.HEIC", still),
+    ("converted.jpeg", jpeg),
+    ("other.mov", motion),
+    ("unknown.bin", still),
+  ]
+  let scan = @audit.verify_bytes(inputs, inputs)
+  assert_eq(scan.original_pairs, 0)
+  assert_eq(scan.complete_byte_identical_pairs, 0)
+  assert_true(scan.review)
+  assert_eq(scan.unpaired_originals, ["O1", "O2", "O3", "O4"])
+  assert_true(scan.files[0].status == @audit.Ambiguous)
+  assert_true(scan.files[3].status == @audit.Unsupported)
+  assert_eq(scan.recovery_clues[0].backups, ["B1", "B2"])
+  assert_eq(scan.checklist.total_bytes, "0")
+  assert_true(@audit.verify_bytes([], []).review)
 }
 
 ///|
@@ -61,7 +110,8 @@ test "a video track with broken chunk references cannot establish a pair" {
   let original = [("photo.heic", still), ("movie.mov", motion)]
   let changed = [("photo.heic", still), ("movie.mov", edit(40, b"\x61"))]
   assert_true(
-    audit_buffers(original, changed).files[1].status == @audit.BytesChanged,
+    @audit.verify_bytes(original, changed).files[1].status ==
+    @audit.BytesChanged,
   )
   for
     broken in [
@@ -86,11 +136,11 @@ test "a video track with broken chunk references cannot establish a pair" {
       edit(7345, b"\x00\x01\x00\x00"), // outside the file
     ] {
     let bad = [("photo.heic", still), ("movie.mov", broken)]
-    let both = audit_buffers(bad, bad)
+    let both = @audit.verify_bytes(bad, bad)
     assert_eq(both.original_pairs, 0)
     assert_eq(both.complete_byte_identical_pairs, 0)
     assert_true(both.review)
-    let copy = audit_buffers(original, bad)
+    let copy = @audit.verify_bytes(original, bad)
     assert_eq(copy.original_pairs, 1)
     assert_eq(copy.complete_byte_identical_pairs, 0)
     assert_eq(copy.unresolved_backup.length(), 1)
@@ -100,7 +150,7 @@ test "a video track with broken chunk references cannot establish a pair" {
 ///|
 test "a 12-tile Apple HEIC needs every reference and extent, even for identical copies" {
   fn audit_grid(input : Bytes, copy : Bytes) -> @audit.Report {
-    audit_buffers([("photo.heic", input), ("film.mov", motion)], [
+    @audit.verify_bytes([("photo.heic", input), ("film.mov", motion)], [
       ("different-name.heic", copy),
       ("clip.mov", motion),
     ])
