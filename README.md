@@ -12,7 +12,9 @@
 
 ## 先看三组样例
 
-从 [GitHub Actions 的 main 验证记录](https://github.com/Ksuserkqy/moonLivePair/actions/workflows/verify.yml?query=branch%3Amain) 下载成功运行的 `LivePair-offline`，解压后用桌面 Chrome 打开 `LivePair.html`。也可以运行 `node scripts/build-web.mjs` 在本地生成单文件。无需启动服务器。
+在 [GitHub Actions 的 main 验证记录](https://github.com/Ksuserkqy/moonLivePair/actions/workflows/verify.yml?query=branch%3Amain) 中打开一次成功运行，下载 **LivePair-demo-kit**。解压后用桌面 Chrome 打开 `LivePair.html`。只需要单文件时选 `LivePair-offline`。两份产物的 HTML 完全相同，无需启动服务器。
+
+也可以在本地运行 `node scripts/build-kit.mjs` 生成带合成目录的演示包，或用 `node scripts/build-web.mjs` 只生成单文件。需要 MoonBit 和 Node.js 24。
 
 打开后先观察移除全部原件的风险，再点击“拆分第 1 组”。打开“补备份清单”并点击“模拟补齐并复核”，观察完整备份如何从 1 组增至 3 组。最后切换到“本地目录”核验自己的导出文件。见[离线演示说明](docs/offline.md)。
 
@@ -116,7 +118,7 @@ moon run . -- --preview O1,B6
 bash scripts/check.sh
 ```
 
-脚本运行格式与零警告检查、JS 与 Wasm GC 测试、合成演示、发布构建、命令行集成测试和小规模读取量回归，并生成离线 HTML。请安装 MoonBit 和 Node.js 24.x（集成测试使用 [24.4.0 起提供的临时目录接口](https://nodejs.org/docs/latest-v24.x/api/fs.html#fsmkdtempdisposablesyncprefix-options)）。本地验收无需联网或安装 npm 包。
+脚本运行格式与零警告检查、JS 与 Wasm GC 测试、合成演示、发布构建、命令行集成测试和小规模读取量回归，并生成离线 HTML、核对演示包内的两套目录。请安装 MoonBit 和 Node.js 24.x（集成测试使用 [24.4.0 起提供的临时目录接口](https://nodejs.org/docs/latest-v24.x/api/fs.html#fsmkdtempdisposablesyncprefix-options)）。本地验收无需联网或安装 npm 包。
 
 [GitHub Actions](.github/workflows/verify.yml) 还会执行 Native 核心测试，检查公开接口，并用断网 Chromium 比对离线页面和命令行的报告。开发约定和其他可选检查见[贡献指南](CONTRIBUTING.md)。
 

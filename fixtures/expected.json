@@ -27,6 +27,13 @@
   },
   "complete_byte_identical_pairs": 1,
   "original_cleanup": "block",
+  "kit_heic": {
+    "original_pairs": 1,
+    "complete_byte_identical_pairs": 0,
+    "original_statuses": ["bytes_changed", "exact"],
+    "backup_only_groups": [{"photos":["B3"],"movies":["B4","B5"]}],
+    "preview_B5": "block"
+  },
   "demo_recheck": {
     "added_backups": ["补存/IMG_002.JPG", "补存/IMG_003.MOV"],
     "backup_files": 8,

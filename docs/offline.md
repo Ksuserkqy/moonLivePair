@@ -2,7 +2,7 @@
 
 ## 直接打开
 
-在 [main 的验证记录](https://github.com/Ksuserkqy/moonLivePair/actions/workflows/verify.yml?query=branch%3Amain) 中选择一次成功运行，下载 `LivePair-offline` 构建产物，解压并用桌面 Chrome 打开 `LivePair.html`。GitHub 下载可能需要登录，产物保留 30 天。已有 HTML 时无需网络、服务器或开发工具。
+在 [main 的验证记录](https://github.com/Ksuserkqy/moonLivePair/actions/workflows/verify.yml?query=branch%3Amain) 中选择一次成功运行，下载 `LivePair-demo-kit`，解压并用桌面 Chrome 打开 `LivePair.html`。只需单文件时可选择 `LivePair-offline`。GitHub 下载可能需要登录，产物保留 30 天。已有 HTML 时无需网络、服务器或开发工具。
 
 也可以在本地构建。安装好 MoonBit 和 Node.js 24 后，在项目根目录运行以下命令。
 
@@ -11,6 +11,17 @@ node scripts/build-web.mjs
 ```
 
 打开生成的 `_build/LivePair.html`。构建脚本只读取固定的合成媒体清单，打包前核对内容摘要。演示媒体变更会使构建停止，请先确认文件来源和预期结果。请勿直接打开源码模板 `web/index.html`。
+
+## 两套合成目录
+
+运行 `node scripts/build-kit.mjs` 会在 `_build/` 下生成一个全新的演示目录，路径见最后一行。打开其中的 HTML，先体验内置演示，再进入“本地目录”。[操作说明](kit.txt)也在包内的 README.txt 中。
+
+| 原始目录 | 备份目录 | 可以验证的结果 |
+| --- | --- | --- |
+| `fixtures/original` | `fixtures/backup` | 两端各 6 个文件，1 / 3 组完整。预演移除全部原件会失去 O3 和 O6 |
+| `heic/original` | `heic/backup` | 0 / 1 组完整。原视频改名后字节相同，同标识的网格 HEIC 与原图不同。L1 包含 B3、B4、B5，预演排除 B5 会阻止清理 |
+
+演示包的第二套目录只存在于生成结果中。文件均取自已核实的合成样本，构建不会遍历其他本地目录。CI 先用命令行对照[预期清单](../fixtures/expected.json)，再用断网浏览器打开相同的 HTML 和这两套目录，比对报告后上传。
 
 ## 试验三个问题
 

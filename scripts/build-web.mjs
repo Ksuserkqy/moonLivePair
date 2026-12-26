@@ -38,3 +38,6 @@ const output = read('web/index.html')
   .replace('/* ASSETS */', () => JSON.stringify(assets).replaceAll('<','\\u003c'));
 writeFileSync('_build/LivePair.html',output);
 console.log('Offline demo ready in _build/LivePair.html');
+
+// The kit reuses these exact bytes, including the reviewed demo payload.
+export {assets,output};

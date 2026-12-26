@@ -8,13 +8,14 @@ LivePair checks local exports in read-only mode. Keep your originals. Identical 
 
 ## Try the three synthetic pairs
 
-Download `LivePair-offline` from a successful [main workflow run](https://github.com/Ksuserkqy/moonLivePair/actions/workflows/verify.yml?query=branch%3Amain) and open the extracted `LivePair.html` in desktop Chrome. GitHub may require sign-in and retains these artifacts for 30 days. You can also build the single file locally with `node scripts/build-web.mjs`. It runs offline without a server. The interface and CLI messages are in Chinese.
+Download `LivePair-demo-kit` from a successful [main workflow run](https://github.com/Ksuserkqy/moonLivePair/actions/workflows/verify.yml?query=branch%3Amain) and open the extracted `LivePair.html` in desktop Chrome. GitHub may require sign-in and retains these artifacts for 30 days. Build locally with `node scripts/build-kit.mjs`. For just the HTML file, choose `LivePair-offline` or run `node scripts/build-web.mjs`. It runs offline without a server. The interface and CLI messages are in Chinese.
 
 1. The demo initially previews removing all six source files. The last verified copies of `IMG_002.JPG` and `IMG_003.MOV` would be lost.
 2. Click **清空选择** to clear the selection. Check B1, then B3. The first pair loses its last photo backup when both copies are excluded.
 3. Click **拆分第 1 组** to exclude O1 and B6. Both roles still exist, but neither folder contains the complete pair.
 4. Open **补备份清单** and click **模拟补齐并复核**. LivePair adds two synthetic copies in memory and rescans. All three pairs now have the original bytes, while pairs 1 and 3 still have multiple candidates. Click **还原样例** to reset.
-5. Switch to **本地目录** and select [original](fixtures/original/) and [backup](fixtures/backup/). Click **开始核验** to scan. Names are hidden by default. Use **全选原件** and **导出 JSON** to verify that `preview.lost_roles` lists O3 and O6.
+5. Switch to **本地目录** and select [original](fixtures/original/) and [backup](fixtures/backup/). Click **开始核验** to scan. Names are hidden by default. Use **全选原件** and **导出 JSON** to verify that `preview.lost_roles` lists O3 and O6. The checklist can temporarily display paths without including them in anonymous exports.
+6. In the kit, try `heic/original` and `heic/backup`. The movie was renamed and the 12-tile HEIC has different bytes. Search for L1 to see a separate backup-only group containing a photo and two movie variants.
 
 The browser cannot reliably check hard links, overlapping roots or filesystem changes. Its report always requests review. For stronger file identity checks, run the CLI after the export has finished.
 
@@ -42,6 +43,8 @@ Open **补备份清单** or run `moon run . -- --checklist` for a read-only list
 - The [audit package](audit/) indexes candidates by identifier and role. Only one original still plus one original movie qualifies as a pair. Each role must have a byte-identical backup to count toward `complete_byte_identical_pairs`. Multiple candidates still require review.
 - `unpaired_originals` lists source files left out of the pair count. Always read the top-level `review` flag. A preview can only return `block` or `review`. There is no delete operation.
 - `recovery_clues` groups backups whose ID is known but whose original role is missing or duplicated. These files can help locate a lost counterpart. They are never counted as verified copies.
+- `backup_only_groups` collects photos and movies sharing an ID absent from the original folder. Keep every version. A matching ID alone cannot prove byte identity.
+- The parser checks grid tile extents in supported HEIC layouts and local video chunk indexes in classic MOV files. It rejects unsupported structures for review. It does not decode media streams.
 - The [embedded example](examples/memory/) exercises both packages without Node APIs. CI tests the portable core on JS, Wasm GC and Native. See the [benchmark script](scripts/benchmark.mjs) for a reproducible last-byte difference test.
 
 Single files are limited to 2,147,483,647 bytes. All public media are synthetic. The optional [Apple framework check](test/AppleCheck.swift) covers selected metadata layouts. Compatibility across devices and playback remain unverified.
