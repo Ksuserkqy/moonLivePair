@@ -51,6 +51,7 @@ main { padding:32px 0 36px }
 h1 { font-size:1.85rem; line-height:1.35; letter-spacing:-.026em; text-wrap:balance }
 h1 strong { margin-right:.12em; color:var(--brand); font-weight:720 }
 .headline p,#setup>p,#loading p { font-size:.94rem; margin-top:7px; color:var(--muted) }
+#unpaired { border:0; min-height:34px; background:transparent; color:var(--risk); font-size:.9rem; padding:4px 0; text-align:left; text-decoration:underline; text-underline-offset:4px }
 h2 { font-size:1.125rem; line-height:1.45; font-weight:670; letter-spacing:-.015em }
 h3 { font-size:1rem }
 .workspace { display:grid; gap:24px; grid-template-columns:minmax(0,1fr) 342px; align-items:start }

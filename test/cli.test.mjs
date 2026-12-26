@@ -43,6 +43,7 @@ test('demo JSON agrees with each expected candidate, exact copy and group', () =
   assert.equal(r.audit.original_files, 6);
   assert.equal(r.audit.backup_files, 6);
   assert.equal(r.audit.original_pairs, expected.original_pairs);
+  assert.deepEqual(r.audit.unpaired_originals, expected.unpaired_originals);
   assert.equal(r.audit.complete_byte_identical_pairs, expected.complete_byte_identical_pairs);
   assert.deepEqual(r.audit.groups, expected.groups);
   assert.deepEqual(
@@ -50,6 +51,25 @@ test('demo JSON agrees with each expected candidate, exact copy and group', () =
       ({source, id_role_candidates, exact_copies, status})),
     expected.files.map(({id, ...row}) => row),
   );
+});
+
+test('a perfect pair count still flags unsupported and single-role originals', t => {
+  const paths = folders(t);
+  for (const dir of paths) {
+    fs.writeFileSync(join(dir,'a.jpg'),jpg);
+    fs.writeFileSync(join(dir,'a.mov'),mov);
+    fs.writeFileSync(join(dir,'solo.jpg'),fixture('original/IMG_002.JPG'));
+  }
+  fs.writeFileSync(join(paths[0],'truncated.mov'),mov.subarray(0,7));
+  const r = scan(paths,1);
+  assert.equal(r.audit.original_pairs,1);
+  assert.equal(r.audit.complete_byte_identical_pairs,1);
+  assert.equal(r.audit.files[2].status,'exact');
+  assert.deepEqual(r.audit.unpaired_originals,['O3','O4']);
+  const text = run(['--strict',...paths],1).stdout;
+  assert.match(text,/2 个原件无法唯一配对，未计入组数/);
+  assert.match(text,/O3 .*原始字节一致 · 未成对/);
+  assert.doesNotMatch(text,/solo|truncated/);
 });
 
 test('recursive HEIC/MOV pair is read only, anonymized and deterministic', t => {

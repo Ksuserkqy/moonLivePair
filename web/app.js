@@ -218,7 +218,7 @@ function renderGroups() {
   const q = $('#query').value.trim().toLowerCase();
   const visible = groups.filter(g => {
     if (mode === 'complete' && !g.complete || mode === 'incomplete' && g.complete ||
-        mode === 'review' && !g.review) return false;
+        mode === 'review' && !g.review || mode === 'unpaired' && !g.unpaired) return false;
     return !q || g.rows.some(r => [r.source,r.code,...r.id_role_candidates,
       ...r.id_role_candidates.map(name => backupCodes.get(name))].some(x => x.toLowerCase().includes(q)));
   });
@@ -237,8 +237,14 @@ function presentReport() {
   $('#query').hidden = demo;
   $('#summary').textContent = (demo ? '合成样例' : '本地目录')+' · 原始文件 '+audit.original_files+' 个，备份文件 '+audit.backup_files+' 个';
   $('#qualification').hidden = demo;
-  $('#qualification').textContent = '浏览器只核对可见文件的配对字段和字节，无法排除硬链接或目录重叠。请用命令行复核。' +
+  $('#qualification').textContent = (audit.unresolved_backup.length ?
+    '有 '+audit.unresolved_backup.length+' 个备份文件无法识别或读取，请展开明细末尾的备份列表。' : '') +
+    '浏览器只核对可见文件的配对字段和字节，无法排除硬链接或目录重叠。请用命令行复核。' +
     (skipped ? ' 未核验其他格式 '+skipped+' 个。' : '') + (named ? ' 当前报告包含相对路径。' : '');
+  const unpaired = new Set(audit.unpaired_originals);
+  $('#unpaired').hidden = !unpaired.size;
+  $('#filter option[value=unpaired]').hidden = !unpaired.size;
+  $('#unpaired').textContent = '查看 '+unpaired.size+' 个未成对原件，未计入组数';
   const paired = element('strong','',audit.complete_byte_identical_pairs+' 组');
   if (audit.original_pairs) $('#headline').replaceChildren(audit.original_pairs+' 组实况，',paired,'保留原始字节');
   else $('#headline').replaceChildren('未确认完整的原始配对');
@@ -248,6 +254,7 @@ function presentReport() {
   audit.files.forEach((row,i) => {
     const group = row.group ? groups[row.group-1] : {number:0,complete:false,review:true,rows:[]};
     if (!row.group) groups.push(group);
+    group.unpaired = unpaired.has(row.source);
     group.rows.push({...row,code:'O'+(i+1)});
     row.id_role_candidates.forEach(name => used.add(name));
   });
@@ -355,6 +362,13 @@ $('#result').addEventListener('change',event => {
   simulate();
 });
 $('#filter').onchange = $('#query').oninput = () => { page = 0; renderGroups(); };
+$('#unpaired').onclick = () => {
+  $('#query').value = '';
+  $('#filter').value = 'unpaired';
+  page = 0;
+  renderGroups();
+  $('#filter').focus();
+};
 function changePage(by) {
   page += by;
   renderGroups();

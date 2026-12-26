@@ -88,6 +88,7 @@ pub(all) struct Report {
   backup_files : Int32
   backup_labels : Array[String]
   original_pairs : Int32
+  unpaired_originals : Array[String]
   complete_byte_identical_pairs : Int32
   review : Bool
   files : Array[Evidence]

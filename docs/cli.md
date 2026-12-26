@@ -27,6 +27,7 @@ moon run . -- --show-names -- fixtures/original fixtures/backup
 | --- | --- |
 | `original_files`、`backup_files` | 两端支持扩展名的常规文件数，包括解析失败的文件 |
 | `original_pairs` | 原始端标识有效且恰有一图一视频的组数 |
+| `unpaired_originals` | 未计入以上组数的原件标签，包括标识未知、缺少另一角色和同角色重复的所有成员 |
 | `complete_byte_identical_pairs` | 其中两个角色各有至少一个经逐字节核验的副本的组数 |
 | `groups` | 每个有效标识对应的组号、原始图和视频数、完整性及复核标记。缺半组也列出 |
 | `files` | 每个原件的核验证据，见下表 |

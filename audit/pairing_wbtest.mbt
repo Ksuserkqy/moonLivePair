@@ -17,6 +17,7 @@ test "unpaired or repeated originals never count as a complete group" {
     let report = verify(source, backup, (_, _) => Identical)
     assert_eq(report.complete_byte_identical_pairs, 0)
     assert_eq(report.original_pairs, 0)
+    assert_eq(report.unpaired_originals, source.map(x => x.name))
     assert_true(report.review)
   }
   let many = Array::make(1000, image)
@@ -159,8 +160,29 @@ test "every subset of two source pairs and six backup variants matches an indepe
         }
       })
       assert_eq(report.complete_byte_identical_pairs, expected)
+      assert_eq(
+        report.original_pairs * 2 + report.unpaired_originals.length(),
+        report.original_files,
+      )
     }
   }
+}
+
+///|
+test "a complete pair cannot hide a matching orphan or a damaged original" {
+  let unique = [photo("a"), movie("a")]
+  let orphan = { ..photo("b"), name: "orphan", }
+  let damaged = { ..movie("c"), name: "damaged", id: Err(Malformed), }
+  let source = [..unique, orphan, damaged]
+  let report = verify(source, [..unique, orphan], (_, _) => Identical)
+  assert_eq(report.original_pairs, 1)
+  assert_eq(report.complete_byte_identical_pairs, 1)
+  assert_true(report.files[2].status == Exact)
+  assert_eq(report.unpaired_originals, ["orphan", "damaged"])
+  assert_true(report.review)
+  let plan = preview(report, ["O3", "O4"]).unwrap()
+  assert_eq(plan.unverified_originals, report.unpaired_originals)
+  assert_eq(plan.decision, "block")
 }
 
 ///|

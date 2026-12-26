@@ -6,6 +6,7 @@ const {execFileSync} = require('node:child_process');
 const {pathToFileURL} = require('node:url');
 const fs = require('node:fs');
 const path = require('node:path');
+const {tmpdir} = require('node:os');
 
 function cli(...args) {
   return JSON.parse(execFileSync(process.execPath,
@@ -26,6 +27,54 @@ async function noOverflow(page, width) {
   assert.equal(actual,width,'Horizontal overflow at '+width+'px');
 }
 
+// A headline reporting 1 out of 1 pairs must not obscure other originals.
+// Use enough unreadable rows to exercise selection across filtered pages.
+async function mixedDirectory(page) {
+  const temporary = fs.mkdtempDisposableSync(path.join(tmpdir(),'livepair-browser-'));
+  try {
+    const folders = ['source','backup'].map(s => path.join(temporary.path,s));
+    for (const folder of folders) {
+      fs.mkdirSync(folder);
+      for (const name of ['IMG_001.JPG','IMG_001.MOV','IMG_002.JPG']) {
+        fs.copyFileSync(path.join('fixtures/original',name),path.join(folder,name));
+      }
+    }
+    for(let i=0;i<24;i++) fs.writeFileSync(path.join(folders[0],'missing-'+i+'.mov'),'');
+    fs.writeFileSync(path.join(folders[1],'short.jpg'),'');
+    await page.click('#local');
+    await page.setInputFiles('#input-a',folders[0]);
+    await page.setInputFiles('#input-b',folders[1]);
+    await page.click('#start');
+    const local = await exported(page);
+    assert.deepEqual(local.audit,cli(...folders).audit);
+    assert.equal(local.audit.complete_byte_identical_pairs,1);
+    assert.equal(local.audit.original_pairs,1);
+    assert.equal(local.audit.unpaired_originals.length,25);
+    assert.match(await page.textContent('#qualification'),/1 个备份文件无法识别/);
+    assert.match(await page.textContent('#unpaired'),/25 个未成对原件/);
+    await noOverflow(page,320);
+    await page.fill('#query','O1');
+    await page.click('#unpaired');
+    assert.equal(await page.inputValue('#query'),'');
+    assert.equal(await page.inputValue('#filter'),'unpaired');
+    assert.equal(await page.locator('.group').count(),24);
+    assert.equal(await page.locator('input[value="O1"]').count(),0);
+    await page.check('input[value="O3"]');
+    await page.click('#next');
+    assert.equal(await page.locator('.group').count(),1);
+    await page.check('input[value="O27"]');
+    const plan = (await exported(page)).preview;
+    assert.deepEqual(plan.unverified_originals,['O3','O27']);
+    assert.equal(plan.decision,'block');
+    await page.click('#prev');
+    assert.ok(await page.isChecked('input[value="O3"]'));
+    await page.click('#demo');
+    await page.waitForSelector('#impact .issues');
+    assert.ok(await page.isHidden('#unpaired'));
+    assert.equal(await page.inputValue('#filter'),'all');
+  } finally { temporary.remove(); }
+}
+
 async function run() {
   const useShell = process.env.LIVEPAIR_BROWSER === 'chromium';
   const browser = await chromium.launch(useShell ? {headless:true} : {channel:'chrome',headless:true});
@@ -37,7 +86,7 @@ async function run() {
     page.on('pageerror',err => errors.push(err.message));
     page.on('console',msg => { if(msg.type() === 'error') errors.push(msg.text()); });
     page.on('request',r => { if (/^https?:/.test(r.url())) network.push(r.url()); });
-    await page.goto(pathToFileURL(path.resolve('_build/LivePair.html')).href);
+    await page.goto(pathToFileURL(path.resolve(process.argv[2] || '_build/LivePair.html')).href);
     await page.waitForSelector('#impact .issues');
     const demo = cli('--preview','originals');
     const web = await exported(page);
@@ -90,6 +139,7 @@ async function run() {
     assert.ok(await page.isHidden('#result'));
     await page.click('#demo');
     await page.waitForSelector('#impact .issues');
+    await mixedDirectory(page);
     assert.deepEqual(errors,[]);
     assert.deepEqual(network,[]);
     console.log('Offline browser passed: CLI parity, plans, filters, privacy, directory inputs, exports and 6 widths.');
