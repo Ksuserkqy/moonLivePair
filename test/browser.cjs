@@ -281,6 +281,65 @@ async function extraBackups(page) {
   } finally { tmp.remove(); }
 }
 
+async function backupOnlyGroups(page) {
+  const tmp = fs.mkdtempDisposableSync(path.join(tmpdir(),'livepair-leads-'));
+  try {
+    const folders = ['left','right'].map(side => path.join(tmp.path,side));
+    for (const dir of folders) {
+      fs.mkdirSync(dir);
+      for (const ext of ['JPG','MOV']) {
+        fs.copyFileSync('fixtures/original/IMG_001.'+ext,path.join(dir,'source.'+ext));
+      }
+    }
+    // Interleave the candidates in sort order so adjacent filenames cannot
+    // serve as the pairing rule. The last version is a transcode.
+    const media = ['original/IMG_003.MOV','original/IMG_002.JPG','original/IMG_003.JPG',
+      'original/IMG_002.MOV','backup/IMG_003.MOV'];
+    media.forEach((file,i) => fs.copyFileSync(path.join('fixtures',file),
+      path.join(folders[1],'lead-'+i+path.extname(file))));
+    await page.click('#local');
+    await page.setInputFiles('#input-a',folders[0]);
+    await page.setInputFiles('#input-b',folders[1]);
+    await page.click('#start');
+    const result = await exported(page);
+    assert.deepEqual(result.audit,cli(...folders).audit);
+    assert.deepEqual(result.audit.backup_only_groups,[
+      {photos:['B3'],movies:['B1','B5']},{photos:['B2'],movies:['B4']},
+    ]);
+    assert.match(await page.textContent('#headline'),/1 组实况，1 组/);
+    assert.match(await page.textContent('#backup-leads'),/2 组仅备份端线索/);
+    await page.click('#backup-leads');
+    assert.equal(await page.inputValue('#filter'),'leads');
+    assert.match(await page.textContent('#leads-note'),/没有原件参照，未核验字节/);
+    assert.equal(await page.locator('.extra-lead').count(),5);
+    await page.check('input[value="B5"]');
+    await page.click('.extra-lead .jump');
+    assert.equal(await page.inputValue('#query'),'L1');
+    assert.deepEqual(await page.locator('.extra-lead input').evaluateAll(list => list.map(x => x.value)),['B1','B3','B5']);
+    assert.match(await page.textContent('.extra-lead .jump'),/1 图 . 2 视频/);
+    assert.ok(await page.isChecked('input[value="B5"]'));
+    await noOverflow(page,320);
+    await noOverflow(page,960);
+    await page.evaluate(() => window.scrollTo(0,0));
+    assert.equal(await page.locator('header').count(),1);
+    await page.screenshot({path:'_build/backup-leads.png'});
+    await page.fill('#query','l2');
+    assert.equal(await page.locator('.extra-lead').count(),2);
+    await page.check('input[value="B2"]');
+    const plan = (await exported(page)).preview;
+    assert.equal(plan.decision,'block');
+    assert.deepEqual(plan.unverified_backups,['B2','B5']);
+    assert.equal(plan.remaining_backup_pairs,1);
+    await page.click('#show-list');
+    assert.match(await checklistText(page),/2 组仅备份端线索未计入/);
+    await page.keyboard.press('Escape');
+    assert.doesNotMatch(await page.textContent('#result'),/lead-|IMG_00|01900000/);
+    await page.click('#demo');
+    await page.waitForSelector('#impact .issues');
+    assert.ok(await page.isHidden('#backup-leads'));
+  } finally { tmp.remove(); }
+}
+
 async function localPaths(page) {
   const temporary = fs.mkdtempDisposableSync(path.join(tmpdir(),'livepair-labels-'));
   try {
@@ -466,6 +525,7 @@ async function run() {
     await mixedDirectory(page);
     await largeChecklist(page);
     await extraBackups(page);
+    await backupOnlyGroups(page);
     await localPaths(page);
     await interruptedScan(page);
     assert.deepEqual(errors,[]);

@@ -58,7 +58,7 @@
   </section>
   <section id="result" hidden>
     <div class="headline">
-      <div><h1 id="headline"></h1><p id="summary"></p><button id="unpaired" hidden></button></div>
+      <div><h1 id="headline"></h1><p id="summary"></p><button id="unpaired" hidden></button><button id="backup-leads" hidden></button></div>
       <div class="actions">
         <button id="change" hidden>更换目录</button>
         <button id="export"><svg aria-hidden="true" class="icon"><use href="#download"/></svg>导出 JSON</button>
@@ -82,6 +82,7 @@
             <option value="complete">字节完整</option>
             <option value="review">需要复核</option>
             <option value="extra" hidden>其他备份</option>
+            <option value="leads" hidden>仅备份端线索</option>
           </select>
         </div>
         <div class="columns"><span>原始文件</span><span>字节核验</span><span>备份候选</span></div>
@@ -89,6 +90,7 @@
         <div class="pages" hidden><button id="prev">上一页</button><span id="page"></span><button id="next">下一页</button></div>
         <details id="extra" hidden>
           <summary></summary>
+          <p id="leads-note" class="clue" hidden>这些图和视频的标识在原始目录中找不到。没有原件参照，未核验字节。请保留所有版本。点击 L 编号查看同组文件。</p>
           <div id="extra-rows"></div>
           <div id="extra-pages" hidden>
             <button id="extra-prev" aria-label="其他备份上一页">上一页</button>
@@ -138,6 +140,7 @@
   <p>本地目录默认用编号表示文件。可在清单内临时查看路径，关闭后会隐藏，导出仍匿名。只有在选择目录时主动勾选包含相对路径，报告才会带上文件名。</p>
   <p>在初始合成样例中，可以模拟按清单补齐副本。页面只在内存中加入合成文件，重新核验并预演移除全部原件。点击“还原样例”可重新开始。</p>
   <h3>本地核验范围</h3>
+  <p>仅备份端线索使用独立的 L 编号。点击 L1 可以查看该标识下的全部静态图和视频。线索不计入完整组数。</p>
   <p>只读浏览器提供的文件。单个文件须小于 2 GiB。缺少配对字段、超出支持布局或读取失败时需人工复核。浏览器无法可靠检查硬链接、目录嵌套或扫描期间的变化。</p>
   <p>关闭页面即可释放本次数据。下载的报告由你保管。LivePair 采用 MIT 许可证。</p>
   <details id="legal"><summary>开源许可与致谢</summary><pre></pre></details>

@@ -280,10 +280,19 @@ function renderExtraRows() {
   area.replaceChildren();
   if (!$('#extra').open) return;
   const start = extraPage * PAGE_SIZE;
-  for (const {name,status} of visibleExtras.slice(start,start+PAGE_SIZE)) {
-    const label = selectable(backupCodes.get(name),name,null);
-    label.append(element('span','warn',status ? states[status][0] : '未参与比较'));
-    area.append(label);
+  for (const {name,status,lead} of visibleExtras.slice(start,start+PAGE_SIZE)) {
+    const label = selectable(backupCodes.get(name),name,lead?.movie ?? null);
+    if (lead) {
+      const row = element('div','extra-lead');
+      const link = element('button','jump',lead.code+' · '+lead.photos+' 图 / '+lead.movies+' 视频');
+      link.setAttribute('aria-label','查看线索 '+link.textContent);
+      link.onclick = () => showLeads(lead.code);
+      row.append(label,link);
+      area.append(row);
+    } else {
+      label.append(element('span','warn',status ? states[status][0] : '未参与比较'));
+      area.append(label);
+    }
   }
   area.scrollTop = 0;
   $('#extra-pages').hidden = visibleExtras.length <= PAGE_SIZE;
@@ -294,23 +303,25 @@ function renderExtraRows() {
 function renderGroups(extraTarget) {
   const mode = $('#filter').value;
   const q = $('#query').value.trim().toLowerCase();
-  const byCode = /^[ob][1-9]\d*$/.test(q);
+  const byCode = /^[obl][1-9]\d*$/.test(q);
   const matches = (code,label) => byCode ? code.toLowerCase() === q :
     code.toLowerCase().includes(q) || label.toLowerCase().includes(q);
   const matchCopy = name => matches(backupCodes.get(name),name);
-  const visible = mode === 'extra' ? [] : groups.filter(g => {
+  const visible = mode === 'extra' || mode === 'leads' ? [] : groups.filter(g => {
     if (mode === 'complete' && !g.complete || mode === 'incomplete' && g.complete ||
         mode === 'review' && !g.review || mode === 'unpaired' && !g.unpaired) return false;
     return !q || g.rows.some(r => matches(r.code,r.source) || r.id_role_candidates.some(matchCopy)) ||
       g.clues.some(c => c.backups.some(matchCopy));
   });
-  visibleExtras = mode !== 'all' && mode !== 'extra' ? [] :
-    q ? extras.filter(x => matchCopy(x.name)) : extras;
+  const other = mode === 'leads' ? extras.filter(x => x.lead) :
+    mode === 'all' || mode === 'extra' ? extras : [];
+  visibleExtras = q ? other.filter(x => matchCopy(x.name) || x.lead?.code.toLowerCase() === q) : other;
   const extra = $('#extra');
   extra.hidden = !visibleExtras.length;
-  $('#extra summary').textContent = '未列为候选的备份文件 · '+visibleExtras.length;
+  $('#extra summary').textContent = (mode === 'leads' ? '仅备份端线索 · ' : '未列为候选的备份文件 · ')+visibleExtras.length+' 个文件';
+  $('#leads-note').hidden = !visibleExtras.some(x => x.lead);
   if (extra.hidden) extra.open = false;
-  else if (q || mode === 'extra' || extraTarget) extra.open = true;
+  else if (q || mode === 'extra' || mode === 'leads' || extraTarget) extra.open = true;
   if (extraTarget) {
     const index = visibleExtras.findIndex(x => backupCodes.get(x.name) === extraTarget);
     extraPage = Math.floor(Math.max(0,index)/PAGE_SIZE);
@@ -368,7 +379,19 @@ function presentReport() {
     row.id_role_candidates.forEach(name => used.add(name));
   });
   const unresolved = new Map(audit.unresolved_backup.map(x => [x.name,x.status]));
-  extras = audit.backup_labels.filter(name => !used.has(name)).map(name => ({name,status:unresolved.get(name)}));
+  const leads = new Map();
+  // Use MoonBit's group order and membership. The page only assigns
+  // navigation labels, never reconstructs identity or infers coverage.
+  audit.backup_only_groups.forEach(({photos,movies},i) => {
+    const lead = {code:'L'+(i+1),photos:photos.length,movies:movies.length};
+    for (const name of photos) leads.set(name,{...lead,movie:false});
+    for (const name of movies) leads.set(name,{...lead,movie:true});
+  });
+  $('#backup-leads').hidden = !leads.size;
+  $('#backup-leads').textContent = '查看 '+audit.backup_only_groups.length+' 组仅备份端线索，请保留全部版本';
+  $('#filter option[value=leads]').hidden = !leads.size;
+  extras = audit.backup_labels.filter(name => !used.has(name)).map(name =>
+    ({name,status:unresolved.get(name),lead:leads.get(name)}));
   $('#filter option[value=extra]').hidden = !extras.length;
   chosen = new Set(demo ? originalTokens() : []);
   renderGroups();
@@ -474,13 +497,19 @@ $('#extra').ontoggle = () => {
 };
 $('#extra-prev').onclick = () => { extraPage--; renderExtraRows(); };
 $('#extra-next').onclick = () => { extraPage++; renderExtraRows(); };
-$('#unpaired').onclick = () => {
-  $('#query').value = '';
-  $('#filter').value = 'unpaired';
+function focusFilter(mode,query = '') {
+  $('#query').value = query;
+  $('#filter').value = mode;
   page = extraPage = 0;
   renderGroups();
-  $('#filter').focus();
-};
+  $(query ? '#query' : '#filter').focus();
+  $('.toolbar').scrollIntoView({block:'start'});
+}
+function showLeads(code = '') {
+  focusFilter('leads',code);
+}
+$('#unpaired').onclick = () => focusFilter('unpaired');
+$('#backup-leads').onclick = () => showLeads();
 function changePage(by) {
   page += by;
   renderGroups();
