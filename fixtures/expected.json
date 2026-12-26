@@ -2,6 +2,28 @@
   "original_pairs": 3,
   "unpaired_originals": [],
   "recovery_clues": [],
+  "checklist": {
+    "items": [
+      {
+        "source": "IMG_002.JPG",
+        "group": 2,
+        "movie": false,
+        "reason": "missing",
+        "bytes": 1772,
+        "occupied_by": ["IMG_002.JPG"]
+      },
+      {
+        "source": "IMG_003.MOV",
+        "group": 3,
+        "movie": true,
+        "reason": "bytes_changed",
+        "bytes": 7468,
+        "occupied_by": ["IMG_003.MOV"]
+      }
+    ],
+    "total_bytes": "9240",
+    "retry": []
+  },
   "complete_byte_identical_pairs": 1,
   "original_cleanup": "block",
   "files": [

@@ -107,4 +107,5 @@ pub(all) struct Report {
   recovery_clues : Array[RecoveryClue]
   unresolved_backup : Array[Unresolved]
   unrelated_backup : Array[String]
+  checklist : Checklist
 }

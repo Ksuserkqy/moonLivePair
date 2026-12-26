@@ -127,6 +127,45 @@ fn print_report(report : @audit.Report) -> Unit {
 }
 
 ///|
+fn print_checklist(report : @audit.Report) -> Unit {
+  let list = report.checklist
+  let source_codes = Map([])
+  let backup_codes = Map([])
+  for i, row in report.files {
+    source_codes[row.source] = numbered("O\{i+1}", row.source)
+  }
+  for i, label in report.backup_labels {
+    backup_codes[label] = numbered("B\{i+1}", label)
+  }
+  println("LivePair · 只读补备份清单（当前扫描）")
+  println(
+    "已配对原件中有 \{list.items.length()} 个需要补存，原始内容共 \{list.total_bytes} 字节。",
+  )
+  for item in list.items {
+    println(
+      "  第 \{item.group} 组  \{source_codes[item.source]}  \{item.bytes} 字节  \{describe(item.reason)}",
+    )
+    if !item.occupied_by.is_empty() {
+      let labels = item.occupied_by.map(label => backup_codes[label])
+      println(
+        "     同路径已有文件  \{labels.join("、")}。请勿覆盖。",
+      )
+    }
+  }
+  for name in list.retry {
+    println(
+      "  请先重试  \{source_codes[name]}  读取失败，未计入补存总量。",
+    )
+  }
+  println(
+    "另有 \{report.unpaired_originals.length()} 个未成对原件，\{report.unresolved_backup.length()} 个备份无法识别或读取。",
+  )
+  println(
+    "仅估算已配对原件的补存量。请保留现有文件，另存到独立位置后重新核验。未写入任何媒体。",
+  )
+}
+
+///|
 fn print_impact(impact : @audit.Impact) -> Unit {
   println("只读预演 · 未改动任何文件")
   if !impact.selected_originals.is_empty() {
@@ -191,6 +230,7 @@ fn usage() -> Unit {
       #|默认用 O1、B1 等编号隐藏本地路径，跳过目录内的符号链接。
       #|--show-names  显示相对路径。仅限本地查看，不要公开分享报告。
       #|--json        输出版本化 JSON 报告。
+      #|--checklist   聚焦待补存原件、字节数与同路径冲突。JSON 始终含清单。
       #|--preview originals  预演移除原始目录中全部已扫描媒体。
       #|--preview O1,B3      预演移除指定编号的文件，仅生成报告。
       #|--strict      任一项目需复核时返回 1。参数、目录或扫描错误返回 2。
@@ -217,6 +257,7 @@ priv struct ScanReport {
 fn run(args : ArrayView[String]) -> Int32 {
   let mut strict = false
   let mut json = false
+  let mut checklist = false
   let mut names = false
   let mut positional = false
   let paths = []
@@ -241,6 +282,7 @@ fn run(args : ArrayView[String]) -> Int32 {
       "--strict" => strict = true
       "--show-names" => names = true
       "--json" => json = true
+      "--checklist" => checklist = true
       "--" => positional = true
       _ if arg.has_prefix("-") => {
         diagnostic(
@@ -329,7 +371,14 @@ fn run(args : ArrayView[String]) -> Int32 {
     }
     println(Json::Json(report).stringify())
   } else {
-    print_report(audit)
+    if checklist {
+      print_checklist(audit)
+    } else {
+      print_report(audit)
+      if !audit.checklist.items.is_empty() {
+        println("可用 --checklist 查看补存量和同路径冲突。")
+      }
+    }
     if !names {
       println(
         "已隐藏文件名。O 为原件，B 为备份。可用 --show-names 在本地查看相对路径。",

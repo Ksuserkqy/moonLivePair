@@ -198,6 +198,25 @@ test "every subset of two source pairs and six backup variants matches an indepe
         }
       })
       assert_eq(report.complete_byte_identical_pairs, expected)
+      let mut needs_copy = 0
+      if (source_mask & 3) == 3 {
+        if (backup_mask & 17) == 0 {
+          needs_copy += 1
+        }
+        if (backup_mask & 2) == 0 {
+          needs_copy += 1
+        }
+      }
+      if (source_mask & 12) == 12 {
+        if (backup_mask & 4) == 0 {
+          needs_copy += 1
+        }
+        if (backup_mask & 8) == 0 {
+          needs_copy += 1
+        }
+      }
+      assert_eq(report.checklist.items.length(), needs_copy)
+      assert_eq(report.checklist.total_bytes, needs_copy.to_string())
       let mut accounted = report.unresolved_backup.length() +
         report.unrelated_backup.length()
       for clue in report.recovery_clues {
