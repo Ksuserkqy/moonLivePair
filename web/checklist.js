@@ -41,6 +41,7 @@ function openChecklist() {
   if (retry.length) notes.push(retry.length+' 个原件需重试。');
   if (audit.unpaired_originals.length) notes.push(audit.unpaired_originals.length+' 个未成对原件未计入。');
   if (audit.unresolved_backup.length) notes.push(audit.unresolved_backup.length+' 个备份文件无法识别或读取。');
+  if (audit.backup_only_groups.length) notes.push(audit.backup_only_groups.length+' 组仅备份端线索未计入，请保留全部版本。');
   notes.push('按当前扫描统计，不受预演影响。请另存到独立位置，避免覆盖，完成后重新核验。');
   if (!demo && named) notes.push('导出将包含相对路径，仅供本地查看。');
   const canRecheck = demo && !simulation && items.length>0;
