@@ -16,3 +16,5 @@ moon test audit --target wasm-gc --deny-warn
 moon run .
 moon build --release
 node --test test/cli.test.mjs
+node --check web/app.js
+node scripts/build-web.mjs

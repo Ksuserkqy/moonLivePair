@@ -1,0 +1,5 @@
+import {
+  "Ksuserkqy/livepair/audit",
+}
+
+pkgtype(kind: "executable")

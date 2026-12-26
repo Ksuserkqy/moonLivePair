@@ -1,0 +1,391 @@
+'use strict';
+
+// The page handles presentation and user choices. Only the MoonBit worker
+// parses files, compares bytes and computes the consequences of a plan.
+const $ = selector => document.querySelector(selector);
+const assets = JSON.parse($('#assets').textContent);
+const workerURL = URL.createObjectURL(new Blob([assets.worker],{type:'text/javascript'}));
+const iconNS = 'http://www.w3.org/2000/svg';
+const PAGE_SIZE = 24;
+let worker, demo = true, audit, impact, serial = 0, page = 0;
+let skipped = 0, named = false, ready = false;
+let groups = [], chosen = new Set(), backupCodes = new Map();
+const inputs = ['a','b'];
+
+function element(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+function icon(id) {
+  const svg = document.createElementNS(iconNS,'svg');
+  svg.setAttribute('class','icon');
+  svg.setAttribute('aria-hidden','true');
+  const use = document.createElementNS(iconNS,'use');
+  use.setAttribute('href','#'+id);
+  svg.append(use);
+  return svg;
+}
+function show(id) {
+  for (const view of ['setup','loading','result']) $('#'+view).hidden = view !== id;
+  $('#error').hidden = true;
+  $('#demo').setAttribute('aria-pressed',demo);
+  $('#local').setAttribute('aria-pressed',!demo);
+}
+function stop() {
+  worker?.terminate();
+  worker = null;
+  ready = false;
+  audit = impact = null;
+  groups = [];
+  chosen.clear();
+  backupCodes.clear();
+  for (const id of ['#rows','#extra div','#impact']) $(id).replaceChildren();
+  $('#query').value = '';
+  $('#filter').value = 'all';
+  page = 0;
+}
+function resetInputs() {
+  for (const side of inputs) {
+    $('#input-'+side).value = '';
+    $('#info-'+side).textContent = '尚未选择';
+  }
+  $('#names').checked = false;
+  $('#start').disabled = true;
+}
+function localSetup() {
+  stop();
+  demo = false;
+  resetInputs();
+  show('setup');
+}
+function fail(message) {
+  stop();
+  show(demo ? null : 'setup');
+  $('#error').textContent = message;
+  $('#error').hidden = false;
+}
+function demoFiles(side) {
+  return assets[side].map(({label,data}) => ({
+    label, file:new File([Uint8Array.from(atob(data), c => c.charCodeAt(0))],label),
+  }));
+}
+function runDemo() {
+  demo = true;
+  resetInputs();
+  skipped = 0;
+  named = true;
+  run(demoFiles('original'),demoFiles('backup'));
+}
+function readDirectory(side) {
+  const files = Array.from($('#input-'+side).files);
+  const result = [], labels = new Set();
+  const root = files[0]?.webkitRelativePath.split('/')[0];
+  for (const file of files) {
+    if (!/\.(jpe?g|mov|heic)$/i.test(file.name)) continue;
+    const path = file.webkitRelativePath.split('/');
+    if (path.length < 2 || path[0] !== root) throw Error();
+    const label = path.slice(1).join('/');
+    if (labels.has(label)) throw Error();
+    labels.add(label);
+    result.push({label,file});
+  }
+  result.sort((a,b) => a.label < b.label ? -1 : a.label > b.label ? 1 : 0);
+  return {root, files:result, skipped:files.length-result.length};
+}
+function runLocal() {
+  try {
+    const a = readDirectory('a'), b = readDirectory('b');
+    if (!a.files.length || !b.files.length) {
+      fail('两端都需要至少一个 JPG、JPEG、HEIC 或 MOV 文件。请重新选择。');
+      return;
+    }
+    if (a.root === b.root || a.files.some(f => f.label.split('/').slice(0,-1).includes(b.root)) ||
+        b.files.some(f => f.label.split('/').slice(0,-1).includes(a.root))) {
+      fail('检测到同名或可能嵌套的目录。浏览器无法确认两端独立，请改用命令行核验。');
+      return;
+    }
+    skipped = a.skipped + b.skipped;
+    named = $('#names').checked;
+    run(a.files,b.files);
+  } catch { fail('无法读取目录。请改用支持目录选择的桌面浏览器或命令行。'); }
+}
+function run(original,backup) {
+  stop();
+  show('loading');
+  $('#phase').textContent = '正在读取配对字段…';
+  $('progress').removeAttribute('value');
+  $('#cancel').hidden = demo;
+  const onError = () => fail('无法完成本地核验。请重新选择稳定、可读取的目录，或使用命令行。');
+  try {
+    worker = new Worker(workerURL);
+    worker.onerror = onError;
+    worker.onmessage = event => {
+      if (event.target !== worker) return;
+      const data = event.data;
+      if (data.type === 'progress') {
+        $('progress').value = data.done / data.total;
+        $('#phase').textContent = data.done === data.total ? '正在分块核对原始字节…' :
+          '已读取 ' + data.done + ' / ' + data.total + ' 个文件';
+      } else if (data.type === 'report') {
+        audit = data.audit;
+        presentReport();
+      } else if (data.type === 'preview' && data.serial === serial) {
+        if (!data.preview) { onError(); return; }
+        impact = data.preview;
+        presentImpact();
+      } else if (data.type === 'error') onError();
+    };
+    worker.postMessage({type:'scan',original,backup,names:named});
+  } catch { onError(); }
+}
+
+const states = {
+  exact:['字节一致','good'], missing:['未找到','risk'], bytes_changed:['内容变化','warn'],
+  missing_identifier:['缺少标识','warn'], malformed:['结构异常','warn'], unsupported:['暂不支持','warn'],
+  ambiguous:['存在歧义','warn'], unreadable:['读取失败','warn'], same_file:['同一文件','warn'],
+};
+function selectable(code,label,movie) {
+  const node = element('label','file');
+  const input = element('input');
+  input.type = 'checkbox';
+  input.value = code;
+  input.checked = chosen.has(code);
+  input.setAttribute('aria-label','预演移除 '+code+(label === code ? '' : ' '+label));
+  node.append(input);
+  if (movie !== null) node.append(icon(movie ? 'movie' : 'photo'));
+  node.append(element('small','',code));
+  node.append(element('bdi','',label === code ? (movie === null ? '文件' : movie ? '视频' : '静态图') : label));
+  return node;
+}
+function candidateRow(row) {
+  const pair = element('div','pair');
+  const [label,tone] = states[row.status];
+  const status = element('span','status '+tone);
+  status.append(icon(tone === 'good' ? 'check' : 'warning'),label);
+  const copies = element('div','candidates');
+  const exact = new Set(row.exact_copies), changed = new Set(row.changed_copies);
+  for (const name of row.id_role_candidates) {
+    const candidate = selectable(backupCodes.get(name),name,row.movie);
+    if (row.id_role_candidates.length > 1) {
+      const text = exact.has(name) ? '一致' :
+        changed.has(name) ? '变化' : '待核';
+      candidate.append(element('span',text === '一致' ? 'good' : 'warn',text));
+    }
+    copies.append(candidate);
+  }
+  if (!copies.childElementCount) {
+    copies.append(element('span','empty',row.status === 'missing' ? '无匹配文件' : '无法确认'));
+  }
+  pair.append(selectable(row.code,row.source,row.movie),status,copies);
+  return pair;
+}
+function groupSummary(g) {
+  if (!g.number) return ['无法配对','warn','标识或布局需要复核'];
+  if (g.photos !== 1 || g.movies !== 1) return ['原件待复核','warn',g.photos+' 张图，'+g.movies+' 段视频'];
+  if (g.complete) {
+    const duplicate = g.rows.some(r => r.id_role_candidates.length > 1);
+    return ['字节完整','good',duplicate ? '有多个候选，需复核' : '两个角色均有相同副本'];
+  }
+  const missing = g.rows.filter(r => r.status === 'missing');
+  if (missing.length === 2) return ['缺少两项','risk','未找到同标识的备份'];
+  if (missing.length) return [missing[0].movie ? '缺少视频' : '缺少原图','risk','同名不能证明内容一致'];
+  if (g.rows.some(r => r.status === 'bytes_changed')) {
+    return ['内容变化','warn','标识相同，字节不同'];
+  }
+  return ['需要复核','warn','无法确认完整副本'];
+}
+function groupView(g) {
+  const box = element('section','group');
+  const head = element('div','group-head');
+  if (demo && g.number) {
+    const thumb = element('img');
+    const photo = g.rows.find(r => !r.movie);
+    thumb.src = 'data:image/jpeg;base64,' + assets.original.find(x => x.label === photo.source).data;
+    thumb.alt = '';
+    head.append(thumb);
+  }
+  const [status,tone,reason] = groupSummary(g);
+  head.append(element('h3','',g.number ? '第 '+g.number+' 组' : '未分组'),
+    element('span','tag '+tone,status),element('span','reason',reason));
+  box.append(head);
+  for (const row of g.rows) box.append(candidateRow(row));
+  return box;
+}
+function renderGroups() {
+  const mode = $('#filter').value;
+  const q = $('#query').value.trim().toLowerCase();
+  const visible = groups.filter(g => {
+    if (mode === 'complete' && !g.complete || mode === 'incomplete' && g.complete ||
+        mode === 'review' && !g.review) return false;
+    return !q || g.rows.some(r => [r.source,r.code,...r.id_role_candidates,
+      ...r.id_role_candidates.map(name => backupCodes.get(name))].some(x => x.toLowerCase().includes(q)));
+  });
+  const start = page * PAGE_SIZE;
+  $('#rows').replaceChildren(...visible.slice(start,start+PAGE_SIZE).map(groupView));
+  if (!visible.length) $('#rows').append(element('p','no-data','没有符合条件的结果。请调整筛选条件。'));
+  $('.pages').hidden = visible.length <= PAGE_SIZE;
+  $('#page').textContent = (page+1)+' / '+Math.ceil(visible.length/PAGE_SIZE);
+  $('#prev').disabled = !page;
+  $('#next').disabled = start + PAGE_SIZE >= visible.length;
+}
+function presentReport() {
+  show('result');
+  $('#change').hidden = demo;
+  $('#split').hidden = !demo;
+  $('#query').hidden = demo;
+  $('#summary').textContent = (demo ? '合成样例' : '本地目录')+' · 原始文件 '+audit.original_files+' 个，备份文件 '+audit.backup_files+' 个';
+  $('#qualification').hidden = demo;
+  $('#qualification').textContent = '浏览器只核对可见文件的配对字段和字节，无法排除硬链接或目录重叠。请用命令行复核。' +
+    (skipped ? ' 未核验其他格式 '+skipped+' 个。' : '') + (named ? ' 当前报告包含相对路径。' : '');
+  const paired = element('strong','',audit.complete_byte_identical_pairs+' 组');
+  if (audit.original_pairs) $('#headline').replaceChildren(audit.original_pairs+' 组实况，',paired,'保留原始字节');
+  else $('#headline').replaceChildren('未确认完整的原始配对');
+  backupCodes = new Map(audit.backup_labels.map((name,i) => [name,'B'+(i+1)]));
+  const used = new Set();
+  groups = audit.groups.map(g => ({...g,rows:[]}));
+  audit.files.forEach((row,i) => {
+    const group = row.group ? groups[row.group-1] : {number:0,complete:false,review:true,rows:[]};
+    if (!row.group) groups.push(group);
+    group.rows.push({...row,code:'O'+(i+1)});
+    row.id_role_candidates.forEach(name => used.add(name));
+  });
+  const extra = audit.backup_labels.filter(name => !used.has(name));
+  $('#extra').hidden = !extra.length;
+  $('#extra').open = false;
+  $('#extra summary').textContent = '未列为候选的备份文件 · '+extra.length;
+  const unresolved = new Map(audit.unresolved_backup.map(x => [x.name,x.status]));
+  for (const name of extra) {
+    const label = selectable(backupCodes.get(name),name,null);
+    label.append(element('span','warn',unresolved.has(name) ? states[unresolved.get(name)][0] : '未参与比较'));
+    $('#extra div').append(label);
+  }
+  chosen = new Set(demo ? originalTokens() : []);
+  renderGroups();
+  simulate();
+}
+
+function originalTokens() {
+  return audit.files.map((_,i) => 'O'+(i+1));
+}
+function choose(tokens) {
+  chosen = new Set(tokens);
+  for (const input of document.querySelectorAll('.file input')) input.checked = chosen.has(input.value);
+  simulate();
+}
+function simulate() {
+  serial++;
+  impact = null;
+  ready = false;
+  $('#export').disabled = true;
+  $('#to-plan').textContent = '查看预演 · 已选 ' + chosen.size + ' 项';
+  $('#clear').disabled = !chosen.size;
+  $('#all').setAttribute('aria-pressed',chosen.size === audit.original_files &&
+    originalTokens().every(code => chosen.has(code)));
+  $('#split').setAttribute('aria-pressed',chosen.size === 2 && chosen.has('O1') && chosen.has('B6'));
+  if (chosen.size) {
+    $('#impact').setAttribute('aria-busy','true');
+    worker.postMessage({type:'preview',tokens:[...chosen],serial});
+  } else presentImpact();
+}
+function metric(label,before,after) {
+  const line = element('div','change-line');
+  const values = element('span','metric');
+  values.append(String(before),icon('arrow'),element('b',after < before ? 'risk' : '',String(after)));
+  line.append(label,values);
+  return line;
+}
+function presentImpact() {
+  const area = $('#impact');
+  const blocked = impact?.decision === 'block';
+  const title = element('h3','verdict '+(blocked ? 'risk' : ''));
+  title.append(icon(blocked ? 'warning' : 'preview-icon'),
+    blocked ? '存在损失风险' : impact ? '仍需人工复核' : '尚未选择文件');
+  const detail = element('p','detail',!impact ? '勾选明细中的文件，在这里查看变化。' :
+    '假设移除 '+chosen.size+' 个文件'+(blocked ? '，请保留原件。' : '，未发现已核验字节损失。'));
+  const metrics = element('div','metrics');
+  const a = audit.original_pairs, b = audit.complete_byte_identical_pairs;
+  metrics.append(metric('原始端完整组',a,impact?.remaining_original_pairs ?? a),
+    metric('备份端完整组',b,impact?.remaining_backup_pairs ?? b));
+  area.replaceChildren(title,detail,metrics);
+  if (impact) {
+    const issues = element('ul','issues');
+    function issue(text,items) {
+      if (!items.length) return;
+      const li = element('li');
+      li.append(element('strong','',text+' · '+items.length));
+      for (const name of items.slice(0,8)) li.append(element('bdi','',name));
+      if (items.length > 8) li.append('其余 '+(items.length-8)+' 项见导出报告');
+      issues.append(li);
+    }
+    const number = i => '第 '+i+' 组';
+    issue('将失去最后一份原始字节',impact.lost_roles);
+    issue('将失去最后一个相同备份',impact.lost_backup_roles);
+    issue('图与视频将分散在两端',impact.split_groups.map(number));
+    issue('备份将不再完整',impact.lost_backup_groups.map(number));
+    issue('原件归属不确定',impact.unverified_originals);
+    issue('无法确认是相同副本',impact.unverified_backups);
+    if (issues.childElementCount) area.append(issues);
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      metrics.animate([{backgroundColor:'#dddfff'}, {backgroundColor:'#f3f5fb'}],{duration:240});
+    }
+  }
+  area.setAttribute('aria-busy','false');
+  $('#export').disabled = false;
+  ready = true;
+}
+function download() {
+  if (!ready) return;
+  const report = {schema_version:1,host:'browser',demo,redacted:!named,skipped_files:skipped,
+    skipped_links:null,identity_checked:false,review:true,audit,preview:impact};
+  const url = URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));
+  const link = element('a');
+  link.href = url;
+  link.download = 'LivePair-' + (demo ? 'demo' : 'local') + '.json';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url),1000);
+}
+
+$('#result').addEventListener('change',event => {
+  const box = event.target;
+  if (!box.matches('.file input')) return;
+  if (box.checked) chosen.add(box.value);
+  else chosen.delete(box.value);
+  simulate();
+});
+$('#filter').onchange = $('#query').oninput = () => { page = 0; renderGroups(); };
+function changePage(by) {
+  page += by;
+  renderGroups();
+  $('.toolbar').scrollIntoView({block:'start'});
+}
+new IntersectionObserver(([entry]) => {
+  $('#to-plan').hidden = entry.isIntersecting;
+}).observe($('#plan'));
+$('#to-plan').onclick = () => {
+  $('#plan').scrollIntoView({block:'start'});
+  $('#all').focus({preventScroll:true});
+};
+$('#prev').onclick = () => changePage(-1);
+$('#next').onclick = () => changePage(1);
+$('#all').onclick = () => choose(originalTokens());
+$('#split').onclick = () => choose(['O1','B6']);
+$('#clear').onclick = () => choose([]);
+$('#export').onclick = download;
+$('#legal pre').textContent = assets.licenses;
+$('#guide').onclick = () => $('#manual').showModal();
+$('#dismiss').onclick = () => $('#manual').close();
+$('#demo').onclick = runDemo;
+$('#local').onclick = $('#change').onclick = $('#cancel').onclick = localSetup;
+$('#start').onclick = runLocal;
+for (const side of inputs) {
+  const input = $('#input-'+side);
+  $('#choose-'+side).onclick = () => input.click();
+  input.onchange = () => {
+    $('#error').hidden = true;
+    $('#info-'+side).textContent = input.files.length ? '已选择 '+input.files.length+' 个文件' : '尚未选择';
+    $('#start').disabled = inputs.some(id => !$('#input-'+id).files.length);
+  };
+}
+runDemo();

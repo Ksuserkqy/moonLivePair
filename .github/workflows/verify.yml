@@ -34,3 +34,16 @@ jobs:
           # rc2 and rc3 differ only in the generated file banner.
           git diff --exit-code --ignore-matching-lines="^// Generated .*, DON'T EDIT IT$" -- '*pkg.generated.mbti'
           test -z "$(git ls-files --others --exclude-standard -- '*pkg.generated.mbti')"
+      - name: Check the offline file in Chromium
+        run: |
+          npm install --prefix "$RUNNER_TEMP/livepair-browser" --ignore-scripts --no-fund --no-audit playwright-core@1.62.1
+          export NODE_PATH="$RUNNER_TEMP/livepair-browser/node_modules"
+          node "$NODE_PATH/playwright-core/cli.js" install chromium --only-shell
+          LIVEPAIR_BROWSER=chromium node test/browser.cjs
+      - name: Save the verified offline demo
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: LivePair-offline
+          path: _build/LivePair.html
+          if-no-files-found: error
+          retention-days: 30
