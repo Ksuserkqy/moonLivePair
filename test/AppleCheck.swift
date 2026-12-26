@@ -9,12 +9,18 @@ enum VerificationError: Error { case identifier, export, input }
 let fixtures = URL(fileURLWithPath: "fixtures", isDirectory: true)
 let expected = "01900000-0000-4100-8000-000000000001"
 
-func checkImage(_ url: URL) throws {
+func checkImage(_ url: URL, dimensions: (Int,Int)? = nil) throws {
     guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
           let fields = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [String:Any],
           let maker = fields[kCGImagePropertyMakerAppleDictionary as String] as? [String:Any],
           maker["17"] as? String == expected else {
         throw VerificationError.identifier
+    }
+    if let (width,height) = dimensions {
+        guard let image = CGImageSourceCreateImageAtIndex(source, 0, nil),
+              image.width == width, image.height == height else {
+            throw VerificationError.input
+        }
     }
 }
 
@@ -41,6 +47,8 @@ func exportMovie(_ source: URL, to destination: URL) async throws {
 do {
     try checkImage(fixtures.appendingPathComponent("original/IMG_001.JPG"))
     try checkImage(fixtures.appendingPathComponent("formats/synthetic.heic"))
+    try checkImage(fixtures.appendingPathComponent("grid/synthetic-grid.heic"), dimensions: (1600,1080))
+    print("ImageIO confirmed the identifier and 1600 × 1080 image dimensions of the tiled HEIC.")
     guard try await movieIdentifier(fixtures.appendingPathComponent("formats/avfoundation.MOV")) == expected else {
         throw VerificationError.identifier
     }

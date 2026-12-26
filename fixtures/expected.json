@@ -108,6 +108,15 @@
       "path": "formats/avfoundation.MOV",
       "id": "01900000-0000-4100-8000-000000000001",
       "same_bytes_as_original_movie": false
+    },
+    {
+      "path": "grid/synthetic-grid.heic",
+      "id": "01900000-0000-4100-8000-000000000001",
+      "width": 1600,
+      "height": 1080,
+      "rows": 3,
+      "columns": 4,
+      "same_bytes_as_original_jpeg": false
     }
   ],
   "review": true,

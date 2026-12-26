@@ -11,24 +11,28 @@ fn heic(file : Span) -> String raise MetadataError {
   }
   let primary = required_box(fields, b"pitm")
   guard primary.num(0, 4) == 0 else { raise Unsupported }
+  guard primary.length == 6 else { raise Malformed }
   let image = primary.num(4, 2)
   let info = required_box(fields, b"iinf")
   guard info.num(0, 4) == 0 else { raise Unsupported }
   let items = boxes(info.tail(6))
   guard items.length() == info.num(4, 2) else { raise Malformed }
   let mut exif = None
-  let ids = Map([])
+  // Store whether each declared item can serve as a local HEVC tile.
+  let coded : Map[Int32, Bool] = Map([])
+  let mut grid = false
   for item in items {
     let body = item.body
     guard item.kind == b"infe" && body.num(0, 1) == 2 else { raise Unsupported }
     let id = body.num(4, 2)
-    guard id != 0 && !ids.contains(id) else { raise Ambiguous }
+    guard id != 0 && !coded.contains(id) else { raise Ambiguous }
     let kind = body.bytes(8, 4)
-    ids[id] = true
+    coded[id] = kind == b"hvc1" && body.num(6, 2) == 0
     if id == image {
       guard (kind == b"hvc1" || kind == b"grid") && body.num(6, 2) == 0 else {
         raise Unsupported
       }
+      grid = kind == b"grid"
     }
     if kind == b"Exif" {
       guard exif is None else { raise Ambiguous }
@@ -36,12 +40,17 @@ fn heic(file : Span) -> String raise MetadataError {
       exif = Some(id)
     }
   }
-  guard ids.contains(image) else { raise Malformed }
+  guard coded.contains(image) else { raise Malformed }
   guard exif is Some(id) else { raise MissingIdentifier }
   let refs = required_box(fields, b"iref")
   guard refs.num(0, 4) == 0 else { raise Unsupported }
   let mut described = false
+  let mut inputs = None
   for link in boxes(refs.tail(4)) {
+    if link.kind == b"dimg" && link.body.num(0, 2) == image {
+      guard grid && inputs is None else { raise Ambiguous }
+      inputs = Some(link.body)
+    }
     if link.kind == b"cdsc" && link.body.num(0, 2) == id {
       guard !described &&
         link.body.length == 6 &&
@@ -53,34 +62,38 @@ fn heic(file : Span) -> String raise MetadataError {
     }
   }
   guard described else { raise MissingIdentifier }
-  let (item, picture, inline) = locate(
+  let tiles = if grid {
+    guard inputs is Some(links) else { raise Malformed }
+    grid_tiles(links, coded)
+  } else {
+    Map([])
+  }
+  let layout = locate(
     file,
     required_box(fields, b"iloc"),
     id,
     image,
     optional_box(fields, b"idat"),
+    tiles~,
   )
-  guard in_media(root, item) && (inline || in_media(root, picture)) else {
-    raise Malformed
+  check_media(root, layout.media)
+  if grid {
+    check_grid(layout.picture, tiles.length())
   }
-  guard picture.base + picture.length <= item.base ||
-    item.base + item.length <= picture.base else {
-    raise Malformed
-  }
+  let item = layout.exif
   tiff(item.tail(4).tail(item.num(0, 4)))
 }
 
 ///|
-fn in_media(root : Array[Box], item : Span) -> Bool {
-  root.any(box => {
-    box.kind == b"mdat" &&
-    item.base >= box.body.base &&
-    item.base + item.length <= box.body.base + box.body.length
-  })
+priv struct ImageLayout {
+  exif : Span
+  picture : Span
+  // All referenced extents stored in mdat. Inline idat uses its own bounds.
+  media : Array[Span]
 }
 
 ///|
-/// Require single local extents for both the Exif and primary items.
+/// Require single local extents for Exif, the primary item and every tile.
 /// A primary image may also use idat. Never follow external references.
 fn locate(
   file : Span,
@@ -88,7 +101,8 @@ fn locate(
   wanted : Int32,
   image : Int32,
   idat : Span?,
-) -> (Span, Span, Bool) raise MetadataError {
+  tiles~ : Map[Int32, Bool] = Map([]),
+) -> ImageLayout raise MetadataError {
   let version = loc.num(0, 1)
   guard version <= 1 && loc.num(1, 3) == 0 else { raise Unsupported }
   let widths = loc.num(4, 2)
@@ -107,6 +121,8 @@ fn locate(
   let mut rest = loc.tail(8)
   let mut result = None
   let mut primary = None
+  let mut located_tiles = 0
+  let media = []
   let seen = Map([])
   for _ in 0..<count {
     let id = rest.num(0, 2)
@@ -117,7 +133,7 @@ fn locate(
     let n = fields.num(2 + base_size, 2)
     let extents = fields.tail(4 + base_size)
     let stride = index_size + offset_size + length_size
-    if id == wanted || id == image {
+    if id == wanted || id == image || tiles.contains(id) {
       guard fields.num(0, 2) == 0 && n == 1 else { raise Unsupported }
       let base = if base_size == 0 { 0 } else { fields.num(2, base_size) }
       let offset = if offset_size == 0 {
@@ -133,17 +149,24 @@ fn locate(
         _ => raise Unsupported
       }
       let span = parent.tail(base).part(offset, len)
+      if construction == 0 {
+        media.push(span)
+      }
       if id == wanted {
         result = Some(span)
+      } else if id == image {
+        primary = Some(span)
       } else {
-        primary = Some((span, construction == 1))
+        located_tiles += 1
       }
     }
     rest = extents.tail(n * stride)
   }
-  guard rest.length == 0 && primary is Some((picture, inline)) else {
+  guard rest.length == 0 &&
+    located_tiles == tiles.length() &&
+    primary is Some(picture) else {
     raise Malformed
   }
   guard result is Some(item) else { raise MissingIdentifier }
-  (item, picture, inline)
+  { exif: item, picture, media, }
 }
