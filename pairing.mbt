@@ -20,13 +20,9 @@ fn public_demo_labels(left : Tree, right : Tree) -> Bool {
 }
 
 ///|
-/// Parse metadata using short-lived handles. Replace names before they
-/// reach the report unless the user explicitly requests relative labels.
-fn inspect_tree(
-  tree : Tree,
-  prefix : String,
-  names : Bool,
-) -> Array[@audit.File] {
+/// Parse metadata using short-lived handles. The shared audit package
+/// handles redaction before returning any evidence to the caller.
+fn inspect_tree(tree : Tree) -> Array[@audit.File] {
   let files = []
   for i, entry in tree.entries() {
     let handle = entry.open_read()
@@ -34,35 +30,39 @@ fn inspect_tree(
       handle.read(at, len, false)[:]
     })
     let id = if handle.close() { file.id } else { Err(@audit.Unreadable) }
-    let name = if names { file.name } else { "\{prefix}\{i + 1}" }
-    files.push({ ..file, name, id, })
+    files.push({ ..file, id, })
   }
   files
 }
 
 ///|
 fn verify_trees(left : Tree, right : Tree, names : Bool) -> @audit.Report {
-  let original = inspect_tree(left, "O", names)
-  let backup = inspect_tree(right, "B", names)
-  @audit.verify(original, backup, (a, b) => {
-    let source = left.entries()[a.index]
-    let copy = right.entries()[b.index]
-    if source.shares_file(copy) {
-      return @audit.Shared
-    }
-    let x = source.open_read()
-    let y = copy.open_read()
-    let result = @audit.compare_ranges(
-      a.size,
-      (at, n) => x.read(at, n, true)[:],
-      (at, n) => y.read(at, n, true)[:],
-    )
-    let x_ok = x.close()
-    let y_ok = y.close()
-    if x_ok && y_ok {
-      result
-    } else {
-      @audit.ReadFailed
-    }
-  })
+  let original = inspect_tree(left)
+  let backup = inspect_tree(right)
+  @audit.verify(
+    original,
+    backup,
+    (a, b) => {
+      let source = left.entries()[a.index]
+      let copy = right.entries()[b.index]
+      if source.shares_file(copy) {
+        return @audit.Shared
+      }
+      let x = source.open_read()
+      let y = copy.open_read()
+      let result = @audit.compare_ranges(
+        a.size,
+        (at, n) => x.read(at, n, true)[:],
+        (at, n) => y.read(at, n, true)[:],
+      )
+      let x_ok = x.close()
+      let y_ok = y.close()
+      if x_ok && y_ok {
+        result
+      } else {
+        @audit.ReadFailed
+      }
+    },
+    redact=!names,
+  )
 }

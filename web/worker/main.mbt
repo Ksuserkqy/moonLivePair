@@ -1,8 +1,6 @@
 ///|
 fn identify_files(
   items : FixedArray[Input],
-  names : Bool,
-  prefix : String,
   offset : Int32,
   total : Int32,
 ) -> Array[@audit.File] {
@@ -12,8 +10,7 @@ fn identify_files(
     let file = @audit.identify(i, item.label(), item.size(), (at, len) => {
       reader.read(at, len)[:]
     })
-    let name = if names { file.name } else { "\{prefix}\{i+1}" }
-    result.push({ ..file, name, })
+    result.push(file)
     if i % 16 == 0 {
       progress(offset + i + 1, total)
     }
@@ -29,16 +26,21 @@ fn scan(
   names : Bool,
 ) -> @audit.Report {
   let total = original.length() + backup.length()
-  let a = identify_files(original, names, "O", 0, total)
-  let b = identify_files(backup, names, "B", original.length(), total)
+  let a = identify_files(original, 0, total)
+  let b = identify_files(backup, original.length(), total)
   progress(total, total)
-  @audit.verify(a, b, (source, copy) => {
-    let x = original[source.index].reader()
-    let y = backup[copy.index].reader()
-    @audit.compare_ranges(source.size, (at, n) => x.read(at, n)[:], (at, n) => {
-      y.read(at, n)[:]
-    })
-  })
+  @audit.verify(
+    a,
+    b,
+    (source, copy) => {
+      let x = original[source.index].reader()
+      let y = backup[copy.index].reader()
+      @audit.compare_ranges(source.size, (at, n) => x.read(at, n)[:], (at, n) => {
+        y.read(at, n)[:]
+      })
+    },
+    redact=!names,
+  )
 }
 
 ///|

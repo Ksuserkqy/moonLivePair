@@ -24,8 +24,8 @@ test "ignore absent metadata" {
 ///|
 test "renaming is harmless but matching filenames do not prove identity" {
   let trees = enumerate("fixtures/original", "fixtures/backup")
-  let first = inspect_tree(trees[0], "O", true)[1]
-  let b = inspect_tree(trees[1], "B", true)
+  let first = inspect_tree(trees[0])[1]
+  let b = inspect_tree(trees[1])
   assert_true(b.any(x => x.name == first.name && x.id != first.id))
   assert_eq(verify_trees(trees[0], trees[1], true).files[1].exact_copies, [
     "renamed.MOV",

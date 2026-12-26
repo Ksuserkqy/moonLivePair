@@ -45,6 +45,7 @@ test('demo JSON agrees with each expected candidate, exact copy and group', () =
   assert.equal(r.audit.original_pairs, expected.original_pairs);
   assert.deepEqual(r.audit.unpaired_originals, expected.unpaired_originals);
   assert.deepEqual(r.audit.recovery_clues, expected.recovery_clues);
+  assert.deepEqual(r.audit.checklist,expected.checklist);
   assert.equal(r.audit.complete_byte_identical_pairs, expected.complete_byte_identical_pairs);
   assert.deepEqual(r.audit.groups, expected.groups);
   assert.deepEqual(
@@ -52,6 +53,35 @@ test('demo JSON agrees with each expected candidate, exact copy and group', () =
       ({source, id_role_candidates, exact_copies, status})),
     expected.files.map(({id, ...row}) => row),
   );
+});
+
+test('checklist preserves path conflicts under redaction across preview and text modes', () => {
+  const paths = ['fixtures/original','fixtures/backup'];
+  const checklist = scan(['--checklist',...paths],1).audit.checklist;
+  assert.equal(checklist.total_bytes,String(
+    fixture('original/IMG_002.JPG').length+fixture('original/IMG_003.MOV').length));
+  assert.deepEqual(checklist.items.map(item=>[item.source,item.occupied_by]),[
+    ['O3',['B3']],['O6',['B5']],
+  ]);
+  const text = run(['--checklist',...paths]).stdout;
+  assert.match(text,/同路径已有文件  B3。请勿覆盖/);
+  assert.doesNotMatch(text,/IMG_|renamed|01900000/);
+  assert.deepEqual(scan(['--preview','O1,B6',...paths],1).audit.checklist,checklist);
+  assert.deepEqual(scan(['--show-names',...paths],1).audit.checklist,expected.checklist);
+});
+
+test('a collision is scoped to the relative directory, including case variations', t => {
+  const dirs = folders(t);
+  for (const dir of dirs) fs.mkdirSync(join(dir,'album'));
+  fs.writeFileSync(join(dirs[0],'album','still.JPG'),jpg);
+  fs.writeFileSync(join(dirs[0],'film.MOV'),mov);
+  fs.writeFileSync(join(dirs[1],'album','STILL.jpg'),fixture('original/IMG_002.JPG'));
+  fs.writeFileSync(join(dirs[1],'film.MOV'),mov);
+  fs.writeFileSync(join(dirs[1],'still.jpg'),fixture('original/IMG_003.JPG'));
+  const result = scan(dirs,1);
+  assert.equal(result.audit.checklist.items.length,1);
+  assert.deepEqual(result.audit.checklist.items[0].occupied_by,['B1']);
+  assert.doesNotMatch(JSON.stringify(result),/album|STILL|film\.mov|01900000/i);
 });
 
 test('missing source movie stays a recovery clue even with two matching backup IDs', t => {
@@ -160,6 +190,7 @@ test('hard links are never independent backups, symlinks are not traversed', t =
   fs.symlinkSync(join(a, 'a.jpeg'), join(b, 'linked.jpg'));
   const r = scan(paths, 1);
   assert.equal(r.audit.files[0].status, 'same_file');
+  assert.equal(r.audit.checklist.items[0].reason, 'same_file');
   assert.equal(r.skipped_links, 2);
   assert.equal(r.audit.backup_files, 2);
   assert.equal(r.audit.complete_byte_identical_pairs, 0);

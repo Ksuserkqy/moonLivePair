@@ -49,6 +49,25 @@ moon run . -- --show-names -- fixtures/original fixtures/backup
 | `missing_identifier`、`malformed`、`unsupported` | 缺字段、结构异常或布局超出范围，请检查导出格式 |
 | `unreadable` | 读取失败或短读，检查权限和存储设备后重试 |
 
+## 只读补备份清单
+
+```sh
+moon run . -- --checklist
+moon run . -- --json fixtures/original fixtures/backup
+```
+
+`--checklist` 让文本报告聚焦待补存项。CLI 和页面的 JSON 始终包含 `audit.checklist`。清单只反映实际扫描结果，与 `preview` 中的假设选择相互独立。
+
+| 字段 | 说明 |
+| --- | --- |
+| `items` | 按原件顺序列出的补存项，每个角色最多一项。只考虑唯一配对中的 `missing`、`bytes_changed` 和 `same_file` |
+| `items[].source`、`group`、`movie`、`reason`、`bytes` | 原件标签、组号、是否是视频、原因及原始字节数 |
+| `items[].occupied_by` | 已扫描的备份中，与该原件相对路径转为小写后相同的文件。匿名模式只列 B 编号 |
+| `total_bytes` | 所列原件字节数之和，以十进制字符串保存。实际磁盘占用取决于文件系统 |
+| `retry` | 已配对但字节比较失败且没有已证实副本的原件标签，应先重试，未计入总量 |
+
+未成对原件、无法识别的备份和跳过的文件需要单独处理。即使清单为空，也应查看完整报告与 `review`。路径冲突只作提醒，无法覆盖目录重名、链接、文件系统特有的大小写或 Unicode 归一化规则。请另存到独立位置，保留现有文件。
+
 ## 找回线索
 
 例如原始目录只剩一张照片，备份中有两段同标识的 MOV。两段视频会在同一条找回线索中出现，此时 `movie=true`、`original_count=0`。保留这些线索，另找原始导出核对。预演选中的线索都会列入 `unverified_backups`。每个支持扩展名的备份只会在原件候选、找回线索、无关备份、无法识别备份这四类中出现一次。

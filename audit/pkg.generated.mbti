@@ -12,11 +12,28 @@ pub fn identify(Int32, String, Int32, (Int32, Int32) -> BytesView) -> File
 
 pub fn preview(Report, Array[String]) -> Impact?
 
-pub fn verify(Array[File], Array[File], (File, File) -> Comparison) -> Report
+pub fn verify(Array[File], Array[File], (File, File) -> Comparison, redact? : Bool) -> Report
 
 // Errors
 
 // Types and methods
+#derive(@json.ToJson)
+pub(all) struct BackupItem {
+  source : String
+  group : Int32
+  movie : Bool
+  reason : Status
+  bytes : Int32
+  occupied_by : Array[String]
+}
+
+#derive(@json.ToJson)
+pub(all) struct Checklist {
+  items : Array[BackupItem]
+  total_bytes : String
+  retry : Array[String]
+}
+
 pub(all) enum Comparison {
   Identical
   Different
@@ -91,6 +108,7 @@ pub(all) struct Report {
   recovery_clues : Array[RecoveryClue]
   unresolved_backup : Array[Unresolved]
   unrelated_backup : Array[String]
+  checklist : Checklist
 }
 
 #derive(Eq)

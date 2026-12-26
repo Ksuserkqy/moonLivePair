@@ -133,10 +133,13 @@ fn in_pair(groups : Array[Group], number : Int32) -> Bool {
 ///|
 /// Linear indexing by identifier and role. Report in input order, with
 /// deterministic group numbers assigned at first sight of an identifier.
+/// With redact=true, callbacks and report labels receive O/B numbers.
+/// Original names are used only for the local path collision warning.
 pub fn verify(
   original : Array[File],
   backup : Array[File],
   compare : (File, File) -> Comparison,
+  redact~ : Bool = false,
 ) -> Report {
   let by_id : Map[String, Bucket] = Map([])
   let ordered = []
@@ -168,7 +171,10 @@ pub fn verify(
   let leads : Map[(Int32, Bool), Array[String]] = Map([])
   let unresolved_backup = []
   let unrelated_backup = []
-  for file in backup {
+  let backup_labels = []
+  for i, input in backup {
+    let file = if redact { { ..input, name: "B\{i+1}", } } else { input }
+    backup_labels.push(file.name)
     match file.id {
       Err(status) => {
         unresolved_backup.push(Unresolved::{ name: file.name, status, })
@@ -200,7 +206,8 @@ pub fn verify(
       }
     }
   }
-  let files = original.map(file => {
+  let files = original.mapi((i, input) => {
+    let file = if redact { { ..input, name: "O\{i+1}", } } else { input }
     match file.id {
       Err(status) => blank(file, 0, status)
       Ok(id) =>
@@ -244,7 +251,7 @@ pub fn verify(
   {
     original_files: original.length(),
     backup_files: backup.length(),
-    backup_labels: backup.map(file => file.name),
+    backup_labels,
     original_pairs: pairs,
     unpaired_originals,
     complete_byte_identical_pairs: preserved,
@@ -254,5 +261,6 @@ pub fn verify(
     recovery_clues,
     unresolved_backup,
     unrelated_backup,
+    checklist: checklist(original, backup, backup_labels, files, groups),
   }
 }

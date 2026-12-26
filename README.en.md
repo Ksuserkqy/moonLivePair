@@ -35,6 +35,8 @@ For your own exports, supply two disjoint directories. The CLI skips symlinks in
 
 ## Read the evidence
 
+Run `moon run . -- --checklist` for a read-only list of original roles to back up separately. In the demo O3 and O6 total 9,240 bytes. Their relative paths are already occupied by B3 and B5. Keep existing versions and check again after backing up. A path warning never influences identity, and the absence of a warning does not establish that a path is free.
+
 - The [metadata package](metadata/) reads Apple MakerNote tag 17 from supported JPEG and HEIC layouts and the QuickTime content identifier from movie-level metadata in MOV. It accepts a canonical nonzero UUID. Unknown layouts or failed reads require review.
 - The [audit package](audit/) indexes candidates by identifier and role. Only one original still plus one original movie qualifies as a pair. Each role must have a byte-identical backup to count toward `complete_byte_identical_pairs`. Multiple candidates still require review.
 - `unpaired_originals` lists source files left out of the pair count. Always read the top-level `review` flag. A preview can only return `block` or `review`. There is no delete operation.
