@@ -25,9 +25,10 @@ extern "js" fn Reader::read(self : Reader, at : Int32, len : Int32) -> Bytes =
   #| (r,at,len) => {
   #|   try {
   #|     if (at < r.start || at + len > r.start + r.cache.length) {
-  #|       const slice = r.file.slice(at, at + Math.max(len,16384));
+  #|       const start = at + len <= 16384 ? 0 : at;
+  #|       const slice = r.file.slice(start, start + Math.max(len,16384));
   #|       r.cache = new Uint8Array(r.io.readAsArrayBuffer(slice));
-  #|       r.start = at;
+  #|       r.start = start;
   #|     }
   #|     return r.cache.subarray(at-r.start,at-r.start+len);
   #|   } catch { return new Uint8Array(0); }
