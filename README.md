@@ -1,5 +1,7 @@
 # LivePair
 
+[![Verify](https://github.com/Ksuserkqy/moonLivePair/actions/workflows/verify.yml/badge.svg)](https://github.com/Ksuserkqy/moonLivePair/actions/workflows/verify.yml)
+
 实况照片的静态图和短视频在导出后可能分开保存。LivePair 在本地对比原始目录和备份目录，核查每组文件是否都保留了原始字节。文件改名、同名替换和视频转码会得到不同的结果。
 
 **全程本地只读。核验通过仅表示找到了相同字节，不能证明实况能播放，也不能据此删除原件。**
@@ -72,6 +74,14 @@ moon run . -- --preview O1,B6
 只接受规范 UUID。标识缺失、冲突、读取失败或超出支持范围时均需人工复核。[独立 MoonBit 解析包](metadata/README.md) 记录了布局限制和参考来源。HEIC 测试使用系统编码器生成的合成图片，尚未覆盖各种设备导出。
 
 [核验包](audit/) 与 [元数据包](metadata/) 均无 Node.js 依赖，可运行 `moon test audit --target wasm-gc --deny-warn` 单独验证配对逻辑。测试枚举了 1024 种原件与备份子集组合，也覆盖了分块尾字节、短读及重复原件。
+
+## 一键验收
+
+```sh
+bash scripts/check.sh
+```
+
+该脚本与 [GitHub Actions](.github/workflows/verify.yml) 共用同一组核验步骤。包括格式、零警告检查、MoonBit 测试、Wasm GC 核验包测试、合成演示、发布构建与命令行集成测试。在装好 MoonBit 和 Node.js 24 的机器上无需联网或安装 npm 包。修改公开接口后运行 `moon info` 并提交相应的 `.mbti`。
 
 ## 许可证
 

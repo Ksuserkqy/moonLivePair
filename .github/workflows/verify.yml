@@ -1,0 +1,36 @@
+name: Verify
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Install MoonBit
+        shell: bash
+        run: |
+          set -eo pipefail
+          curl -fsSL --retry 3 https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+      - name: Verify MoonBit, Wasm GC and Node CLI
+        run: bash scripts/check.sh
+      - name: Check generated public interfaces
+        run: |
+          moon info
+          # rc2 and rc3 differ only in the generated file banner.
+          git diff --exit-code --ignore-matching-lines="^// Generated .*, DON'T EDIT IT$" -- '*pkg.generated.mbti'
+          test -z "$(git ls-files --others --exclude-standard -- '*pkg.generated.mbti')"
