@@ -14,6 +14,10 @@ pub fn numbered(String, String) -> String
 
 pub fn printable(String) -> String
 
+pub fn write_audit(@audit.Report, (String) -> Unit) -> Unit
+
+pub fn write_impact(@audit.Impact, (String) -> Unit) -> Unit
+
 // Errors
 
 // Types and methods

@@ -36,6 +36,8 @@
 !/report/
 /report/*
 !/report/README.mbt.md
+!/report/evidence.mbt
+!/report/evidence_test.mbt
 !/report/moon.pkg
 !/report/pkg.generated.mbti
 !/report/text.mbt
