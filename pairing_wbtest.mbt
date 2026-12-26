@@ -10,8 +10,8 @@ test "three source pairs, one preserved" {
 
 ///|
 test "ignore absent metadata" {
-  assert_true(jpeg_id(b"Apple iOS") is None)
-  assert_true(mov_id(b"keys") is None)
+  assert_true(asset_id("a.jpg", b"Apple iOS") is None)
+  assert_true(asset_id("a.mov", b"keys") is None)
 }
 
 ///|
@@ -25,4 +25,113 @@ test "renaming is harmless but matching filenames do not prove identity" {
       x.name != first.name && x.id == first.id && x.bytes == first.bytes
     }),
   )
+}
+
+///|
+fn patch(bytes : Bytes, at : Int32, replacement : Bytes) -> Bytes {
+  bytes[:at].to_owned() +
+  replacement +
+  bytes[at + replacement.length():].to_owned()
+}
+
+///|
+test "macOS HEIC and JPEG share a UUID but cannot replace each other's bytes" {
+  let jpg = read_bytes("fixtures/original/IMG_001.JPG")
+  let heic = read_bytes("fixtures/formats/synthetic.heic")
+  let id = Some("01900000-0000-4100-8000-000000000001")
+  assert_eq(asset_id("a.HeIc", heic), id)
+  assert_eq(asset_id("a.jpeg", jpg), id)
+  assert_eq(asset_id("a.mov", heic), None)
+  let source = Asset::{ name: "a.heic", movie: false, id, bytes: heic, }
+  let changed = patch(heic, heic.length() - 1, b"\x00")
+  assert_eq(asset_id("b.heic", changed), id)
+  assert_eq(
+    status(source, [{ ..source, bytes: changed, }]),
+    "标识相同但内容已变",
+  )
+  assert_eq(
+    status(source, [{ ..source, bytes: jpg, }]),
+    "标识相同但内容已变",
+  )
+}
+
+///|
+test "reject every truncated prefix and short range read" {
+  for
+    path in [
+      "original/IMG_001.JPG", "original/IMG_001.MOV", "formats/synthetic.heic",
+    ] {
+    let b = read_bytes("fixtures/" + path)
+    assert_true(asset_id(path, b) is Some(_))
+    for n in 0..<b.length() {
+      assert_true(asset_id(path, b[:n].to_owned()) is None)
+    }
+  }
+  let short = try {
+    ignore(@metadata.parse_ranges(Mov, 128, (_, _) => b""[:]))
+    false
+  } catch {
+    @metadata.ReadError => true
+    _ => false
+  }
+  assert_true(short)
+}
+
+///|
+test "Exif is scoped to APP1, its MakerNote and the declared ASCII field" {
+  let jpg = read_bytes("fixtures/original/IMG_001.JPG")
+  // Turn APP1 into a comment, then try a duplicate Exif segment.
+  assert_eq(asset_id("x.jpg", patch(jpg, 21, b"\xfe")), None)
+  assert_eq(asset_id("x.jpg", jpg[:168].to_owned() + jpg[20:].to_owned()), None)
+  for at in [22, 34, 62, 66, 118, 122, 130, 166] {
+    assert_eq(asset_id("x.jpg", patch(jpg, at, b"\xff\xff\xff\xff")), None)
+  }
+  let little = patch(
+    jpg, 30, b"II\x2a\x00\x08\x00\x00\x00\x01\x00\x69\x87\x04\x00\x01\x00\x00\x00\x1a\x00\x00\x00",
+  )
+  let little = patch(
+    little, 56, b"\x03\x00\x7c\x92\x07\x00\x45\x00\x00\x00\x44\x00\x00\x00",
+  )
+  assert_eq(asset_id("x.jpg", little), asset_id("x.jpg", jpg))
+}
+
+///|
+test "QuickTime never reads keys from media data or a displaced box" {
+  let mov = read_bytes("fixtures/original/IMG_001.MOV")
+  // Rename moov to mdat, leaving all metadata signatures in the file.
+  assert_eq(asset_id("x.mov", patch(mov, 6421, b"mdat")), None)
+  for at in [0, 6417, 7262, 7274, 7278, 7339, 7347, 7355, 7363, 7371] {
+    assert_eq(asset_id("x.mov", patch(mov, at, b"\xff\xff\xff\xff")), None)
+  }
+  let mut requested = 0
+  let id = @metadata.parse_ranges(Mov, mov.length(), (at, n) => {
+    requested += n
+    mov[at:at + n]
+  })
+  assert_eq(id, "01900000-0000-4100-8000-000000000001")
+  assert_true(requested < 512)
+}
+
+///|
+test "HEIC rejects unrelated descriptors, external extents and large lengths" {
+  let bytes = read_bytes("fixtures/formats/synthetic.heic")
+  for at in [8, 36, 129, 182, 211, 454, 474, 478, 482, 490, 502] {
+    assert_eq(asset_id("x.heic", patch(bytes, at, b"\xff\xff\xff\xff")), None)
+  }
+}
+
+///|
+test "direct QuickTime metadata without FullBox flags, duplicate atom refused" {
+  let mov = read_bytes("fixtures/original/IMG_001.MOV")
+  // Rewrap the synthetic metadata as moov/meta and preserve its key table.
+  let meta = b"\x00\x00\x00\xdemeta" + mov[7229:].to_owned()
+  let prefix = mov[:6417].to_owned()
+  let children = mov[6425:7209].to_owned()
+  let direct = prefix + b"\x00\x00\x03\xf6moov" + children + meta
+  assert_eq(
+    asset_id("direct.mov", direct),
+    Some("01900000-0000-4100-8000-000000000001"),
+  )
+  let conflict = prefix + b"\x00\x00\x04\xd4moov" + children + meta + meta
+  assert_eq(asset_id("conflict.mov", conflict), None)
 }

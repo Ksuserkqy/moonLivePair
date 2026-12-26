@@ -1,74 +1,25 @@
 ///|
-fn uint(buf : Bytes, at : Int32, n : Int32) -> Int32 {
-  let mut v = 0
-  for i in 0..<n {
-    v = v * 256 + buf[at + i].to_int()
+/// Extensions select a parser, never a match. Unreadable metadata must
+/// remain unknown, including when two files have identical filenames.
+fn asset_id(name : String, bytes : Bytes) -> String? {
+  let name = name.to_lower()
+  let format = if name.has_suffix(".mov") {
+    @metadata.Mov
+  } else if name.has_suffix(".heic") {
+    @metadata.Heic
+  } else {
+    @metadata.Jpeg
   }
-  v
-}
-
-///|
-/// 只处理样例中大端序的 Apple MakerNote。偏移相对于 Apple 标记。
-fn jpeg_id(b : Bytes) -> Bytes? {
-  guard b.find(b"Apple iOS\x00\x00\x01MM") is Some(base) else { return None }
-  guard base + 16 <= b.length() else { return None }
-  for i in 0..<uint(b, base + 14, 2) {
-    let entry = base + 16 + 12 * i
-    guard entry + 12 <= b.length() else { return None }
-    if uint(b, entry, 2) == 17 &&
-      uint(b, entry + 2, 2) == 2 &&
-      uint(b, entry + 4, 4) == 37 {
-      let offset = uint(b, entry + 8, 4)
-      guard offset >= 0 && offset <= b.length() - base - 36 else { return None }
-      return Some(b[base + offset:base + offset + 36].to_owned())
-    }
+  Some(@metadata.parse(format, bytes)) catch {
+    _ => None
   }
-  None
-}
-
-///|
-/// 按 mdta 的键序号在 ilst 里找值，仅支持所附 MOV 的常规短 box。
-fn mov_id(b : Bytes) -> Bytes? {
-  guard b.find(b"keys") is Some(keys) else { return None }
-  guard keys + 12 <= b.length() else { return None }
-  let mut p = keys + 12
-  let mut idx = 0
-  for i in 0..<uint(b, keys + 8, 4) {
-    guard p + 8 <= b.length() else { return None }
-    let n = uint(b, p, 4)
-    guard n >= 8 && n <= b.length() - p else { return None }
-    if b[p + 4:p + n].equal_to_bytes(
-        b"mdtacom.apple.quicktime.content.identifier",
-      ) {
-      idx = i + 1
-    }
-    p += n
-  }
-  guard idx > 0 && p + 8 <= b.length() && b[p + 4:p + 8].equal_to_bytes(b"ilst") else {
-    return None
-  }
-  let length = uint(b, p, 4)
-  guard length >= 8 && length <= b.length() - p else { return None }
-  let end = p + length
-  p += 8
-  while p + 8 <= end {
-    let n = uint(b, p, 4)
-    guard n >= 8 && n <= end - p else { return None }
-    if uint(b, p + 4, 4) == idx &&
-      n == 60 &&
-      b[p + 12:p + 16].equal_to_bytes(b"data") {
-      return Some(b[p + 24:p + 60].to_owned())
-    }
-    p += n
-  }
-  None
 }
 
 ///|
 struct Asset {
   name : String
   movie : Bool
-  id : Bytes?
+  id : String?
   bytes : Bytes
 }
 

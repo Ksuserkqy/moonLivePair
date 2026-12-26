@@ -1,1 +1,5 @@
+import {
+  "Ksuserkqy/livepair/metadata",
+}
+
 pkgtype(kind: "executable")
