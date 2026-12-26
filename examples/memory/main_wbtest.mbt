@@ -50,6 +50,54 @@ test "a large JPEG requires a readable end marker and skips the media payload" {
 }
 
 ///|
+test "a video track with broken chunk references cannot establish a pair" {
+  // The Apple fixture has four samples in two chunks. Only mutate metadata
+  // in memory, preserving the content identifier and the track handler.
+  fn edit(at : Int32, replacement : Bytes) -> Bytes {
+    motion[:at].to_owned() +
+    replacement +
+    motion[at + replacement.length():].to_owned()
+  }
+  let original = [("photo.heic", still), ("movie.mov", motion)]
+  let changed = [("photo.heic", still), ("movie.mov", edit(40, b"\x61"))]
+  assert_true(
+    audit_buffers(original, changed).files[1].status == @audit.BytesChanged,
+  )
+  for
+    broken in [
+      edit(6942, b"\x00\x00\x00\x00"), // external media data
+      edit(6984, b"\x00\x02"), // absent data reference
+      edit(7002, b"\x00\x00"), // empty video frame
+      edit(7137, b"\xff\xff\xff\xff"), // overflowing timing entry count
+      edit(7141, b"\x00\x00\x00\x05"), // timing count disagrees with sizes
+      edit(7265, b"\x00\x00\x00\x02"), // skipped the first chunk
+      edit(7269, b"\x00\x00\x00\x05"), // more samples than sizes
+      edit(7273, b"\x00\x00\x00\x02"), // absent description
+      edit(7277, b"\x00\x00\x00\x01"), // duplicate first chunk
+      edit(7281, b"\x00\x00\x00\x00"), // empty run
+      edit(7305, b"\x7f\xff\xff\xff"), // excessive sample count
+      edit(7309, b"\x00\x00\x00\x00"), // empty video sample
+      edit(7309, b"\x7f\xff\xff\xff"), // impossible sum
+      edit(7329, b"free"), // omitted offset table
+      edit(7337, b"\x00\x00\x00\x01"), // truncated offset count
+      edit(7341, b"\x00\x00\x00\x08"), // inside ftyp
+      edit(7345, b"\x00\x00\x00\x24"), // overlaps the first chunk
+      edit(7345, b"\x00\x00\x15\xc3"), // crosses the end of mdat
+      edit(7345, b"\x00\x01\x00\x00"), // outside the file
+    ] {
+    let bad = [("photo.heic", still), ("movie.mov", broken)]
+    let both = audit_buffers(bad, bad)
+    assert_eq(both.original_pairs, 0)
+    assert_eq(both.complete_byte_identical_pairs, 0)
+    assert_true(both.review)
+    let copy = audit_buffers(original, bad)
+    assert_eq(copy.original_pairs, 1)
+    assert_eq(copy.complete_byte_identical_pairs, 0)
+    assert_eq(copy.unresolved_backup.length(), 1)
+  }
+}
+
+///|
 test "a 12-tile Apple HEIC needs every reference and extent, even for identical copies" {
   fn audit_grid(input : Bytes, copy : Bytes) -> @audit.Report {
     audit_buffers([("photo.heic", input), ("film.mov", motion)], [

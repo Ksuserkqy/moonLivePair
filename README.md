@@ -100,7 +100,7 @@ moon run . -- --preview O1,B6
 | --- | --- |
 | JPG、JPEG | JPEG APP1 Exif → TIFF IFD0 → Exif IFD → Apple MakerNote 17 |
 | HEIC | heic / heix 主品牌 → 主图关联的 Exif 项 → TIFF → 同一 MakerNote。网格主图另查每块引用和存放范围 |
-| MOV | QuickTime qt 主品牌 → moov 下的 meta 或 udta/meta → mdta keys、ilst 和 data |
+| MOV | QuickTime qt 主品牌 → moov 下的 meta 或 udta/meta → mdta keys、ilst 和 data。另核对本地视频轨采样表和媒体区间 |
 
 只接受规范 UUID。标识缺失、冲突、读取失败或超出支持范围时均需人工复核。[独立 MoonBit 解析包](metadata/README.md) 记录了布局限制和参考来源。合成 HEIC 和 MOV 另有 [ImageIO 与 AVFoundation 交叉测试](metadata/README.md#与-apple-框架交叉核对)。尚未覆盖各种真实设备导出。
 

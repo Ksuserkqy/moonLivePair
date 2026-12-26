@@ -134,6 +134,46 @@ test('missing source movie stays a recovery clue even with two matching backup I
   assert.deepEqual(named.audit.recovery_clues[0].backups,['clip.mov','reexport.mov']);
 });
 
+test('QuickTime co64 and constant-size tables retain bounds and coverage checks', t => {
+  const dirs = folders(t);
+  const source = fixture('formats/avfoundation.MOV');
+  const integers = (...values) => {
+    const bytes = Buffer.alloc(4*values.length);
+    values.forEach((n,i) => bytes.writeUInt32BE(n,i*4));
+    return bytes;
+  };
+  const atom = (kind,...values) => Buffer.concat([
+    integers(8+4*values.length),Buffer.from(kind,'ascii'),integers(...values),
+  ]);
+  // Replace the end of the fixture's stbl. All media bytes precede moov,
+  // so growing the offset table leaves sample locations unchanged.
+  function rebuild(sizes,offsets) {
+    const movie = Buffer.concat([source.subarray(0,7289),sizes,offsets,source.subarray(7349)]);
+    for (const at of [6417,6533,6737,6826,6946]) {
+      movie.writeUInt32BE(source.readUInt32BE(at)+movie.length-source.length,at);
+    }
+    return movie;
+  }
+  function check(movie,valid) {
+    for (const dir of dirs) {
+      fs.writeFileSync(join(dir,'photo.jpg'),jpg);
+      fs.writeFileSync(join(dir,'film.mov'),movie);
+    }
+    const audit = scan(dirs,valid?0:1).audit;
+    assert.equal(audit.complete_byte_identical_pairs,valid?1:0);
+    assert.equal(audit.original_pairs,valid?1:0);
+  }
+  const variable = source.subarray(7289,7325);
+  const offset32 = source.subarray(7325,7349);
+  const offset64 = atom('co64',0,2,0,36,0,5570);
+  check(rebuild(variable,offset64),true);
+  check(rebuild(atom('stsz',0,10,4),offset32),true);
+  check(rebuild(atom('stsz',0,0x7fffffff,4),offset32),false);
+  check(rebuild(variable,atom('co64',0,2,1,36,0,5570)),false);
+  check(rebuild(variable,atom('co64',0,2,0,36,0)),false);
+  check(rebuild(variable,Buffer.concat([offset64,offset32])),false);
+});
+
 test('implicit demo refuses to print unexpected media labels from the working directory', t => {
   const temp = fs.mkdtempDisposableSync(join(tmpdir(),'livepair-implicit-'));
   t.after(() => temp.remove());
