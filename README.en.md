@@ -1,0 +1,43 @@
+# LivePair
+
+[简体中文](README.md) · [MoonBit example](examples/memory/main.mbt) · [MIT](LICENSE)
+
+Both folders contain six files. Only one of three Live Photo pairs has both of its original files in the backup. LivePair shows how a renamed movie, a replaced photo and a transcoded video lead to three different outcomes.
+
+LivePair checks local exports in read-only mode. Keep your originals. Identical bytes do not establish that the media will play as a Live Photo or that two copies are on independent devices.
+
+## Try the three synthetic pairs
+
+Download `LivePair-offline` from a successful [main workflow run](https://github.com/Ksuserkqy/moonLivePair/actions/workflows/verify.yml?query=branch%3Amain) and open the extracted `LivePair.html` in desktop Chrome. GitHub may require sign-in and retains these artifacts for 30 days. You can also build the single file locally with `node scripts/build-web.mjs`. It runs offline without a server. The interface and CLI messages are in Chinese.
+
+1. The demo initially previews removing all six source files. The last verified copies of `IMG_002.JPG` and `IMG_003.MOV` would be lost.
+2. Click **清空选择** to clear the selection. Check B1, then B3. The first pair loses its last photo backup when both copies are excluded.
+3. Click **拆分第 1 组** to exclude O1 and B6. Both roles still exist, but neither folder contains the complete pair.
+4. Switch to **本地目录** and select [original](fixtures/original/) and [backup](fixtures/backup/). Click **开始核验** to scan. Names are hidden by default. Use **全选原件** and **导出 JSON** to verify that `preview.lost_roles` lists O3 and O6.
+
+The browser cannot reliably check hard links, overlapping roots or filesystem changes. Its report always requests review. For stronger file identity checks, run the CLI after the export has finished.
+
+## Run locally
+
+Install [MoonBit](https://www.moonbitlang.com/download/) and Node.js 24.x (24.4 or later for the integration suite). From the repository root run the following commands.
+
+```sh
+moon run .
+moon run . -- --json --preview O1,B6
+moon run . -- --json fixtures/original fixtures/backup
+moon run examples/memory --target wasm-gc
+bash scripts/check.sh
+```
+
+The last command builds `_build/LivePair.html` and runs the offline checks. No npm packages are required for this step.
+
+For your own exports, supply two disjoint directories. The CLI skips symlinks inside them. `--show-names` includes relative paths, so keep that output private. Use `--strict` to return 1 when review is needed. Invalid input or a detected change to the scan snapshot returns 2 without a report. Otherwise the command returns 0.
+
+## Read the evidence
+
+- The [metadata package](metadata/) reads Apple MakerNote tag 17 from supported JPEG and HEIC layouts and the QuickTime content identifier from movie-level metadata in MOV. It accepts a canonical nonzero UUID. Unknown layouts or failed reads require review.
+- The [audit package](audit/) indexes candidates by identifier and role. Only one original still plus one original movie qualifies as a pair. Each role must have a byte-identical backup to count toward `complete_byte_identical_pairs`. Multiple candidates still require review.
+- `unpaired_originals` lists source files left out of the pair count. Always read the top-level `review` flag. A preview can only return `block` or `review`. There is no delete operation.
+- The [embedded example](examples/memory/) exercises both packages without Node APIs. CI tests the portable core on JS, Wasm GC and Native. See the [benchmark script](scripts/benchmark.mjs) for a reproducible last-byte difference test.
+
+Single files are limited to 2,147,483,647 bytes. All public media are synthetic. The optional [Apple framework check](test/AppleCheck.swift) covers selected metadata layouts. Compatibility across devices and playback remain unverified.
