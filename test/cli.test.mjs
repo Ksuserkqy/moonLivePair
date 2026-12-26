@@ -34,6 +34,24 @@ function scan(paths, exit, setup) {
   return JSON.parse(run(['--strict', '--json', ...paths], exit, setup).stdout);
 }
 
+test('matching copies of an invalid JPEG scan are not an intact backup', t => {
+  const paths = folders(t);
+  const bad = Buffer.from(jpg);
+  assert.equal(bad.readUInt16BE(821), 0xffda);
+  bad[826] = 4; // The scan references a component missing from the frame.
+  for (const path of paths) {
+    fs.writeFileSync(join(path, 'image.jpg'), bad);
+    fs.writeFileSync(join(path, 'image.mov'), mov);
+  }
+  const result = scan(paths, 1);
+  assert.equal(result.review, true);
+  assert.equal(result.audit.original_pairs, 0);
+  assert.equal(result.audit.complete_byte_identical_pairs, 0);
+  assert.equal(result.audit.files[0].status, 'malformed');
+  assert.deepEqual(result.audit.unresolved_backup, [{name:'B1', status:'malformed'}]);
+  assert.deepEqual(result.audit.unpaired_originals, ['O1', 'O2']);
+});
+
 test('demo JSON agrees with each expected candidate, exact copy and group', () => {
   const r = scan([], 1);
   assert.equal(r.schema_version, 1);

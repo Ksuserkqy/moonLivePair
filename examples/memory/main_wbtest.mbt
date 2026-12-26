@@ -99,6 +99,49 @@ test "a large JPEG requires a readable end marker and skips the media payload" {
 }
 
 ///|
+test "matching Exif does not excuse invalid JPEG frame or scan components" {
+  // Offsets refer to fixtures/original/IMG_001.JPG only. Preserve Exif,
+  // byte length and all media bytes after the first scan header.
+  fn edit(at : Int32, bytes : Bytes) -> Bytes {
+    jpeg[:at].to_owned() + bytes + jpeg[at + bytes.length():].to_owned()
+  }
+  fn pair(photo : Bytes) -> Array[(String, Bytes)] {
+    [("a.jpg", photo), ("a.mov", motion)]
+  }
+  for
+    broken in [
+      edit(230, b"\x00"), // absent sample precision
+      edit(230, b"\x0c"), // baseline supports only eight bits
+      edit(239, b"\x01"), // duplicate frame component
+      edit(237, b"\x20"), // zero vertical sampling
+      edit(237, b"\x52"), // excessive horizontal sampling
+      edit(237, b"\x44"), // over ten blocks in an interleaved MCU
+      edit(238, b"\x04"), // no such quantization table
+      edit(826, b"\x04"), // scan refers to an unknown component
+      edit(828, b"\x01"), // duplicate scan selector
+      edit(828, b"\x03\x11\x02"), // out of frame order
+      edit(827, b"\x20"), // baseline DC table out of range
+      edit(829, b"\x12"), // baseline AC table out of range
+      edit(832, b"\x01"), // sequential scan starts at coefficient zero
+      edit(833, b"\x00"), // truncated spectral selection
+      edit(834, b"\x01"), // successive approximation in sequential data
+      edit(227, b"\xc2"), // progressive frame with a sequential scan
+    ] {
+    let invalid = @audit.verify_bytes(pair(broken), pair(broken))
+    assert_true(invalid.review)
+    assert_eq(invalid.original_pairs, 0)
+    assert_eq(invalid.complete_byte_identical_pairs, 0)
+    assert_eq(invalid.files[0].id_role_candidates, [])
+    let changed = @audit.verify_bytes(pair(jpeg), pair(broken))
+    assert_eq(changed.original_pairs, 1)
+    assert_eq(changed.complete_byte_identical_pairs, 0)
+    assert_eq(changed.unresolved_backup[0].name, "B1")
+    assert_eq(changed.checklist.items[0].occupied_by, ["B1"])
+    assert_eq(@audit.preview(changed, ["O1"]).unwrap().decision, "block")
+  }
+}
+
+///|
 test "a video track with broken chunk references cannot establish a pair" {
   // The Apple fixture has four samples in two chunks. Only mutate metadata
   // in memory, preserving the content identifier and the track handler.
