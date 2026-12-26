@@ -65,5 +65,12 @@
       "exact_copies": [],
       "status": "bytes_changed"
     }
+  ],
+  "format_cases": [
+    {
+      "path": "formats/synthetic.heic",
+      "id": "01900000-0000-4100-8000-000000000001",
+      "same_bytes_as_original_jpeg": false
+    }
   ]
 }
