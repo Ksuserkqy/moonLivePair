@@ -61,8 +61,7 @@ pub fn preview(report : Report, selection : Array[String]) -> Impact? {
     if removed {
       selected_originals.push(row.source)
     }
-    guard row.group > 0 &&
-      report.groups[row.group - 1] is { photos: 1, movies: 1, .. } else {
+    guard in_pair(report.groups, row.group) else {
       if removed {
         unverified_originals.push(row.source)
       }

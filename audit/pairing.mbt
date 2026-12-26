@@ -122,6 +122,15 @@ fn check_file(
 }
 
 ///|
+/// A source row belongs in the denominator only for a unique pair.
+/// Neither a successful single-file comparison nor a known ID suffices.
+fn in_pair(groups : Array[Group], number : Int32) -> Bool {
+  number > 0 &&
+  number <= groups.length() &&
+  groups[number - 1] is { photos: 1, movies: 1, .. }
+}
+
+///|
 /// Linear indexing by identifier and role. Report in input order, with
 /// deterministic group numbers assigned at first sight of an identifier.
 pub fn verify(
@@ -206,11 +215,18 @@ pub fn verify(
       review: needs_review,
     }
   })
+  let unpaired_originals = []
+  for row in files {
+    if !in_pair(groups, row.group) {
+      unpaired_originals.push(row.source)
+    }
+  }
   {
     original_files: original.length(),
     backup_files: backup.length(),
     backup_labels: backup.map(file => file.name),
     original_pairs: pairs,
+    unpaired_originals,
     complete_byte_identical_pairs: preserved,
     review,
     files,

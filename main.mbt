@@ -38,6 +38,11 @@ fn print_report(report : @audit.Report) -> Unit {
   println(
     "完整保留原始字节的组合有 \{report.complete_byte_identical_pairs} 组，原始配对共 \{report.original_pairs} 组。",
   )
+  if !report.unpaired_originals.is_empty() {
+    println(
+      "另有 \{report.unpaired_originals.length()} 个原件无法唯一配对，未计入组数，请逐项复核。",
+    )
+  }
   for group in report.groups {
     let result = if group.complete { "字节完整" } else { "未确认完整" }
     let warning = if group.review { " · 需复核" } else { "" }
@@ -46,6 +51,10 @@ fn print_report(report : @audit.Report) -> Unit {
     )
   }
   let labels = Map([])
+  let unpaired = Map([])
+  for name in report.unpaired_originals {
+    unpaired[name] = true
+  }
   for i, label in report.backup_labels {
     labels[label] = numbered("B\{i+1}", label)
   }
@@ -53,7 +62,12 @@ fn print_report(report : @audit.Report) -> Unit {
   for i, row in report.files {
     let name = numbered("O\{i+1}", row.source)
     let group = if row.group == 0 { "未分组" } else { "#\{row.group}" }
-    println("  \{group} \{name}  \{describe(row.status)}")
+    let warning = if unpaired.contains(row.source) {
+      " · 未成对"
+    } else {
+      ""
+    }
+    println("  \{group} \{name}  \{describe(row.status)}\{warning}")
     if !row.exact_copies.is_empty() {
       println(
         "     相同副本  \{row.exact_copies.map(copy_label).join("、")}",

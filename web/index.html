@@ -56,7 +56,7 @@
   </section>
   <section id="result" hidden>
     <div class="headline">
-      <div><h1 id="headline"></h1><p id="summary"></p></div>
+      <div><h1 id="headline"></h1><p id="summary"></p><button id="unpaired" hidden></button></div>
       <div class="actions">
         <button id="change" hidden>更换目录</button>
         <button id="export"><svg aria-hidden="true" class="icon"><use href="#download"/></svg>导出 JSON</button>
@@ -71,6 +71,7 @@
           <select id="filter" aria-label="筛选配对结果">
             <option value="all">全部结果</option>
             <option value="incomplete">未完整保留</option>
+            <option value="unpaired" hidden>未成对原件</option>
             <option value="complete">字节完整</option>
             <option value="review">需要复核</option>
           </select>
