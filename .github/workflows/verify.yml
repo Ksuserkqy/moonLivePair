@@ -28,6 +28,8 @@ jobs:
           echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
       - name: Verify MoonBit, Wasm GC and Node CLI
         run: bash scripts/check.sh
+      - name: Verify portable packages and embedded media on Native
+        run: moon test audit metadata examples/memory --target native --deny-warn
       - name: Check generated public interfaces
         run: |
           moon info

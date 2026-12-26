@@ -1,0 +1,25 @@
+import {
+  "Ksuserkqy/livepair/audit",
+}
+
+pkgtype(kind: "executable")
+
+options(
+  "pre-build": [
+    {
+      "input": "../../fixtures/formats/synthetic.heic",
+      "output": "still.generated.mbt",
+      "command": ":embed --binary --name still -i $input -o $output",
+    },
+    {
+      "input": "../../fixtures/formats/avfoundation.MOV",
+      "output": "motion.generated.mbt",
+      "command": ":embed --binary --name motion -i $input -o $output",
+    },
+    {
+      "input": "../../fixtures/original/IMG_001.JPG",
+      "output": "converted.generated.mbt",
+      "command": ":embed --binary --name jpeg -i $input -o $output",
+    },
+  ],
+)
