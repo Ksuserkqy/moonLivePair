@@ -10,6 +10,7 @@ _build/
 target/
 .mooncakes/
 .moonagent
+/examples/memory/*.generated.mbt
 
 # Editor and OS metadata
 .DS_Store

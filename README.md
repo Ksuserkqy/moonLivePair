@@ -81,7 +81,7 @@ moon run . -- --preview O1,B6
 
 只接受规范 UUID。标识缺失、冲突、读取失败或超出支持范围时均需人工复核。[独立 MoonBit 解析包](metadata/README.md) 记录了布局限制和参考来源。合成 HEIC 和 MOV 另有 [ImageIO 与 AVFoundation 交叉测试](metadata/README.md#与-apple-框架交叉核对)。尚未覆盖各种真实设备导出。
 
-[核验包](audit/) 与 [元数据包](metadata/) 均无 Node.js 依赖，可运行 `moon test audit metadata --target wasm-gc --deny-warn` 单独验证核心逻辑。测试枚举了 1024 种原件与备份子集组合，也覆盖了分块尾字节、短读及重复原件。
+[核验包](audit/README.mbt.md) 与 [元数据包](metadata/) 均无 Node.js 依赖。运行 `moon run examples/memory --target wasm-gc` 可在纯 MoonBit 示例中验证 HEIC 与 MOV 改名、同标识换图和分散存放。CI 在 JS、Wasm GC 与 Native 上运行核心测试，枚举 1024 种原件与备份子集组合，也覆盖分块尾字节、短读及重复原件。
 
 ## 大目录和大文件
 
