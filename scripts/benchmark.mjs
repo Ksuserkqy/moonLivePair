@@ -12,6 +12,8 @@ execFileSync('moon',['build','--release','--deny-warn'],{stdio:'ignore'});
 const small = process.argv.includes('--smoke');
 const groups = small ? 30 : 1000;
 const movieSize = (small ? 2 : 128) * 1024 * 1024;
+const photoSize = 1024 * 1024;
+const photoGroups = small ? 2 : 32;
 const iterations = small ? 1 : 5;
 const template = name => fs.readFileSync('fixtures/original/IMG_001.'+name);
 const photo = template('JPG'), movie = template('MOV');
@@ -46,7 +48,7 @@ const probe = `
   });`;
 const preload = 'data:text/javascript,'+encodeURIComponent(probe);
 
-function measure(label,paths,pairs,exact,minBytes) {
+function measure(label,paths,pairs,exact,minBytes,metadataBudget) {
   const observations = [];
   for (let i=0;i<iterations;i++) {
     const start = performance.now();
@@ -74,9 +76,7 @@ function measure(label,paths,pairs,exact,minBytes) {
     // Guard the current fixture layout in CI. Leave the full benchmark
     // usable on the pre-optimization commit for a reproducible comparison.
     if (small) {
-      const metadataBudget = pairs*2*(photo.length+Math.min(16384,
-        label==='renamed' ? movie.length : movieSize));
-      assert.ok(stats.bytes<=minBytes+metadataBudget,'duplicate header reads');
+      assert.ok(stats.bytes<=minBytes+metadataBudget,label+': duplicate header reads');
     }
     observations.push({ms,...stats});
   }
@@ -105,7 +105,7 @@ function paddedMovie(path,lastByte) {
 const temp = fs.mkdtempDisposableSync(join(os.tmpdir(),'livepair-benchmark-'));
 try {
   console.log(JSON.stringify({node:process.version,platform:process.platform,arch:process.arch,
-    cpu:os.cpus()[0].model,iterations,groups,movieSize}));
+    cpu:os.cpus()[0].model,iterations,groups,movieSize,photoGroups,photoSize}));
   const many = directories(temp.path,'many');
   for (let i=0;i<groups;i++) {
     const still = unique(photo,i), clip = unique(movie,i);
@@ -115,7 +115,22 @@ try {
       fs.writeFileSync(join(dir,base+'.mov'),clip);
     }
   }
-  measure('renamed',many,groups,groups,groups*2*(photo.length+movie.length));
+  const tinyBytes = groups*2*(photo.length+movie.length);
+  measure('renamed',many,groups,groups,tinyBytes,tinyBytes);
+  // Extend the entropy region of an existing synthetic JPEG, keeping the
+  // terminal marker and Exif. These files are for I/O tests, not decoding.
+  const largePhotos = directories(temp.path,'large-photo');
+  const paddedPhoto = Buffer.concat([photo.subarray(0,-2),
+    Buffer.alloc(photoSize-photo.length,0x2a),photo.subarray(-2)]);
+  for (let i=0;i<photoGroups;i++) {
+    const still = unique(paddedPhoto,i), clip = unique(movie,i);
+    for (const dir of largePhotos) {
+      fs.writeFileSync(join(dir,i+'.jpg'),still);
+      fs.writeFileSync(join(dir,i+'.mov'),clip);
+    }
+  }
+  measure('large-photo',largePhotos,photoGroups,photoGroups,
+    2*photoGroups*(photoSize+movie.length),2*photoGroups*(16384+2+movie.length));
   for (const edit of [false,true]) {
     const label = edit ? 'last-byte-changed' : 'large-identical';
     const dirs = directories(temp.path,label);
@@ -123,6 +138,6 @@ try {
       fs.writeFileSync(join(dir,'input.jpg'),photo);
       paddedMovie(join(dir,'input.mov'),edit ? side : 0);
     }
-    measure(label,dirs,1,edit ? 0 : 1,2*(photo.length+movieSize));
+    measure(label,dirs,1,edit ? 0 : 1,2*(photo.length+movieSize),2*(photo.length+16384));
   }
 } finally { temp.remove(); }

@@ -2,7 +2,11 @@
 /// Walk JPEG markers only up to the first scan. A signature inside entropy
 /// data, XMP or a comment cannot claim to be the image's Exif segment.
 fn jpeg(file : Span) -> String raise MetadataError {
-  guard file.num(0, 2) == 0xffd8 && file.num(file.length - 2, 2) == 0xffd9 else {
+  // Inspect EOI first. Seeking to the tail between SOI and APP1 would
+  // evict the header from the single read-ahead window on both hosts.
+  guard file.length >= 4 &&
+    file.num(file.length - 2, 2) == 0xffd9 &&
+    file.num(0, 2) == 0xffd8 else {
     raise Malformed
   }
   let mut rest = file.part(2, file.length - 4)

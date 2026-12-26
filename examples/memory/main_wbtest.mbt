@@ -27,3 +27,24 @@ test "equivalent identifiers in converted JPEG and HEIC do not establish an exac
   assert_eq(report.files[0].changed_copies, ["photo.jpg"])
   assert_true(report.review)
 }
+
+///|
+test "a large JPEG requires a readable end marker and skips the media payload" {
+  let size = 2147483647
+  fn inspect_tail(tail : Bytes) -> @audit.File {
+    @audit.identify(0, "large.jpg", size, (at, n) => {
+      if at == size - 2 && n == 2 {
+        tail[:]
+      } else if at >= 0 && at <= jpeg.length() - 2 - n {
+        jpeg[at:at + n]
+      } else {
+        b""[:]
+      }
+    })
+  }
+  assert_true(
+    inspect_tail(b"\xff\xd9").id is Ok("01900000-0000-4100-8000-000000000001"),
+  )
+  assert_true(inspect_tail(b"\xff\x00").id is Err(@audit.Malformed))
+  assert_true(inspect_tail(b"\xff").id is Err(@audit.Unreadable))
+}
