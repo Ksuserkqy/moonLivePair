@@ -40,6 +40,7 @@ async function mixedDirectory(page) {
       }
     }
     for(let i=0;i<24;i++) fs.writeFileSync(path.join(folders[0],'missing-'+i+'.mov'),'');
+    fs.copyFileSync('fixtures/original/IMG_002.MOV',path.join(folders[1],'IMG_002.MOV'));
     fs.writeFileSync(path.join(folders[1],'short.jpg'),'');
     await page.click('#local');
     await page.setInputFiles('#input-a',folders[0]);
@@ -53,6 +54,15 @@ async function mixedDirectory(page) {
     assert.match(await page.textContent('#qualification'),/1 个备份文件无法识别/);
     assert.match(await page.textContent('#unpaired'),/25 个未成对原件/);
     await noOverflow(page,320);
+    await page.fill('#query','B4');
+    assert.equal(await page.locator('.group').count(),1);
+    assert.equal(await page.locator('input[value="B4"]').count(),1);
+    assert.match(await page.textContent('.clue'),/缺少对应视频/);
+    await page.check('.clue input');
+    const unverified = (await exported(page)).preview;
+    assert.deepEqual(unverified.unverified_backups,['B4']);
+    assert.equal(unverified.decision,'block');
+    await page.click('#clear');
     await page.fill('#query','O1');
     await page.click('#unpaired');
     assert.equal(await page.inputValue('#query'),'');

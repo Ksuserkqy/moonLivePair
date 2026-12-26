@@ -211,6 +211,16 @@ function groupView(g) {
     element('span','tag '+tone,status),element('span','reason',reason));
   box.append(head);
   for (const row of g.rows) box.append(candidateRow(row));
+  for (const clue of g.clues) {
+    const area = element('div','clue');
+    const role = clue.movie ? '视频' : '静态图';
+    const reason = clue.original_count === 0 ? '原始端缺少对应'+role :
+      '原始端有 '+clue.original_count+' 份对应'+role;
+    area.append(element('strong','','找回线索 · '+reason),
+      element('p','','仅标识关联，未核验字节。请保留并复核。'));
+    for (const name of clue.backups) area.append(selectable(backupCodes.get(name),name,clue.movie));
+    box.append(area);
+  }
   return box;
 }
 function renderGroups() {
@@ -219,8 +229,10 @@ function renderGroups() {
   const visible = groups.filter(g => {
     if (mode === 'complete' && !g.complete || mode === 'incomplete' && g.complete ||
         mode === 'review' && !g.review || mode === 'unpaired' && !g.unpaired) return false;
-    return !q || g.rows.some(r => [r.source,r.code,...r.id_role_candidates,
-      ...r.id_role_candidates.map(name => backupCodes.get(name))].some(x => x.toLowerCase().includes(q)));
+    const matches = x => x.toLowerCase().includes(q);
+    const matchCopy = name => matches(name) || matches(backupCodes.get(name));
+    return !q || g.rows.some(r => matches(r.source) || matches(r.code) || r.id_role_candidates.some(matchCopy)) ||
+      g.clues.some(c => c.backups.some(matchCopy));
   });
   const start = page * PAGE_SIZE;
   $('#rows').replaceChildren(...visible.slice(start,start+PAGE_SIZE).map(groupView));
@@ -250,9 +262,13 @@ function presentReport() {
   else $('#headline').replaceChildren('未确认完整的原始配对');
   backupCodes = new Map(audit.backup_labels.map((name,i) => [name,'B'+(i+1)]));
   const used = new Set();
-  groups = audit.groups.map(g => ({...g,rows:[]}));
+  groups = audit.groups.map(g => ({...g,rows:[],clues:[]}));
+  for (const clue of audit.recovery_clues) {
+    groups[clue.group-1].clues.push(clue);
+    clue.backups.forEach(name => used.add(name));
+  }
   audit.files.forEach((row,i) => {
-    const group = row.group ? groups[row.group-1] : {number:0,complete:false,review:true,rows:[]};
+    const group = row.group ? groups[row.group-1] : {number:0,complete:false,review:true,rows:[],clues:[]};
     if (!row.group) groups.push(group);
     group.unpaired = unpaired.has(row.source);
     group.rows.push({...row,code:'O'+(i+1)});

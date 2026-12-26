@@ -44,6 +44,7 @@ test('demo JSON agrees with each expected candidate, exact copy and group', () =
   assert.equal(r.audit.backup_files, 6);
   assert.equal(r.audit.original_pairs, expected.original_pairs);
   assert.deepEqual(r.audit.unpaired_originals, expected.unpaired_originals);
+  assert.deepEqual(r.audit.recovery_clues, expected.recovery_clues);
   assert.equal(r.audit.complete_byte_identical_pairs, expected.complete_byte_identical_pairs);
   assert.deepEqual(r.audit.groups, expected.groups);
   assert.deepEqual(
@@ -51,6 +52,26 @@ test('demo JSON agrees with each expected candidate, exact copy and group', () =
       ({source, id_role_candidates, exact_copies, status})),
     expected.files.map(({id, ...row}) => row),
   );
+});
+
+test('missing source movie stays a recovery clue even with two matching backup IDs', t => {
+  const paths = folders(t);
+  fs.writeFileSync(join(paths[0],'photo.jpg'),jpg);
+  fs.writeFileSync(join(paths[1],'clip.mov'),mov);
+  fs.writeFileSync(join(paths[1],'reexport.mov'),fixture('formats/avfoundation.MOV'));
+  const r = scan(['--preview','B2',...paths],1);
+  assert.deepEqual(r.audit.recovery_clues,[{
+    group:1,movie:true,original_count:0,backups:['B1','B2'],
+  }]);
+  assert.equal(r.audit.complete_byte_identical_pairs,0);
+  assert.equal(r.preview.decision,'block');
+  assert.deepEqual(r.preview.unverified_backups,['B2']);
+  assert.doesNotMatch(JSON.stringify(r),/photo\.jpg|clip\.mov|reexport|01900000-/i);
+  const text = run(paths).stdout;
+  assert.match(text,/第 1 组找回线索  B1、B2/);
+  assert.match(text,/原始端缺少对应视频，仅标识关联，未核验字节/);
+  const named = scan(['--show-names',...paths],1);
+  assert.deepEqual(named.audit.recovery_clues[0].backups,['clip.mov','reexport.mov']);
 });
 
 test('implicit demo refuses to print unexpected media labels from the working directory', t => {
