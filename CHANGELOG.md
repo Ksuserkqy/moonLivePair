@@ -1,0 +1,22 @@
+# 更新记录
+
+[初始原型 a566ccf](https://github.com/Ksuserkqy/moonLivePair/tree/a566ccf) 已有三组 JPG/MOV 合成样本、固定目录演示和基础测试。以下记录说明此后新增的能力，便于对照[完整变更](https://github.com/Ksuserkqy/moonLivePair/compare/a566ccf...main)。各项编号链接到实际 PR。
+
+## 2026-12-26
+
+| 项目 | 本次新增 | 验证入口 |
+| --- | --- | --- |
+| [#1](https://github.com/Ksuserkqy/moonLivePair/pull/1) [#7](https://github.com/Ksuserkqy/moonLivePair/pull/7) 媒体解析 | 结构化读取 JPEG、HEIC 和 MOV，校验主图关联、帧和视频角色 | [格式边界及 Apple 交叉核对](metadata/README.md) |
+| [#2](https://github.com/Ksuserkqy/moonLivePair/pull/2) 核验证据 | 独立 MoonBit 索引和分块核对，区分完整性、读取失败和重复候选 | [1,024 种组合](audit/pairing_wbtest.mbt) |
+| [#3](https://github.com/Ksuserkqy/moonLivePair/pull/3) [#11](https://github.com/Ksuserkqy/moonLivePair/pull/11) 本地命令行 | 递归目录、硬链接、快照变化、匿名报告、严格退出码及样例名称保护 | [CLI 集成测试](test/cli.test.mjs) |
+| [#4](https://github.com/Ksuserkqy/moonLivePair/pull/4) 清理预演 | 识别最后一份字节丢失、备份不再完整、两端分散和不确定选择 | [预演规则](audit/preview.mbt) |
+| [#5](https://github.com/Ksuserkqy/moonLivePair/pull/5) 持续验证 | 本地一键验收和 GitHub Actions | [工作流](.github/workflows/verify.yml) |
+| [#6](https://github.com/Ksuserkqy/moonLivePair/pull/6) 离线界面 | 单文件、Worker 核验、样例切换本地目录、筛选与导出 | [断网浏览器回归](test/browser.cjs) |
+| [#8](https://github.com/Ksuserkqy/moonLivePair/pull/8) 大文件读取 | 减少 MOV 文件头重复读取，复用比较缓冲区 | [基准数据与复现](docs/benchmarks.md) |
+| [#9](https://github.com/Ksuserkqy/moonLivePair/pull/9) 复用示例 | 三个后端运行同一合成媒体，文档示例也作为测试执行 | [内存示例](examples/memory/main.mbt) |
+| [#10](https://github.com/Ksuserkqy/moonLivePair/pull/10) 核验范围 | 单列未计入完整组数的原件，支持筛选和跨页预演 | [报告字段](docs/cli.md) |
+| [#12](https://github.com/Ksuserkqy/moonLivePair/pull/12) 演示复现 | 从断网页面的实际截图生成 60 秒中文字幕视频 | [复现步骤](docs/offline.md#生成一分钟演示视频) |
+
+## 实现与来源
+
+本轮使用 Codex 辅助编写代码、测试、文档与演示脚本。核心逻辑在 MoonBit 中独立实现。格式资料见[参考来源](metadata/README.md#参考)，自动测试和已知限制见[验收说明](docs/demo.md)。项目使用 [MIT 许可证](LICENSE)，离线 HTML 附带 MoonBit Core 的许可和 NOTICE。

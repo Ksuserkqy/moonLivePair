@@ -3,8 +3,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-node -e 'if (process.versions.node.split(".")[0] !== "24") {
-  console.error("LivePair checks require Node.js 24")
+node -e 'if (process.versions.node.split(".")[0] !== "24" ||
+            !require("node:fs").mkdtempDisposableSync) {
+  console.error("LivePair checks require Node.js 24.x (at least 24.4.0)")
   process.exit(2)
 }'
 node --version

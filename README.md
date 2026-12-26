@@ -2,7 +2,11 @@
 
 [![Verify](https://github.com/Ksuserkqy/moonLivePair/actions/workflows/verify.yml/badge.svg)](https://github.com/Ksuserkqy/moonLivePair/actions/workflows/verify.yml)
 
-实况照片的静态图和短视频在导出后可能分开保存。LivePair 在本地对比原始目录和备份目录，核查每组文件是否都保留了原始字节。文件改名、同名替换和视频转码会得到不同的结果。
+[English](README.en.md) · [一分钟复现](docs/demo.md) · [更新记录](CHANGELOG.md) · [参与改进](CONTRIBUTING.md)
+
+**两边各有 6 个文件，为什么 3 组实况里只有 1 组保留了原始字节？**
+
+实况照片的静态图和短视频在导出后可能分开保存。LivePair 用 MoonBit 在本地逐组核对原始字节，还能预演一次清理会让哪些照片或视频失去最后一份已确认的副本。
 
 **全程本地只读。核验通过仅表示找到了相同字节，不能证明实况能播放，也不能据此删除原件。**
 
@@ -95,7 +99,9 @@ moon run . -- --preview O1,B6
 bash scripts/check.sh
 ```
 
-该脚本与 [GitHub Actions](.github/workflows/verify.yml) 共用同一组核验步骤。包括格式、零警告检查、MoonBit 测试、Wasm GC 核验包测试、合成演示、发布构建与命令行集成测试。在装好 MoonBit 和 Node.js 24 的机器上无需联网或安装 npm 包。修改公开接口后运行 `moon info` 并提交相应的 `.mbti`。
+脚本运行格式与零警告检查、JS 与 Wasm GC 测试、合成演示、发布构建、命令行集成测试和小规模读取量回归，并生成离线 HTML。请安装 MoonBit 和 Node.js 24.x（集成测试使用 [24.4.0 起提供的临时目录接口](https://nodejs.org/docs/latest-v24.x/api/fs.html#fsmkdtempdisposablesyncprefix-options)）。本地验收无需联网或安装 npm 包。
+
+[GitHub Actions](.github/workflows/verify.yml) 还会执行 Native 核心测试，检查公开接口，并用断网 Chromium 比对离线页面和命令行的报告。开发约定和其他可选检查见[贡献指南](CONTRIBUTING.md)。
 
 ## 许可证
 
