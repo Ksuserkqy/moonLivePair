@@ -31,5 +31,6 @@ jobs:
       - name: Check generated public interfaces
         run: |
           moon info
-          git diff --exit-code
+          # rc2 and rc3 differ only in the generated file banner.
+          git diff --exit-code --ignore-matching-lines="^// Generated .*, DON'T EDIT IT$" -- '*pkg.generated.mbti'
           test -z "$(git ls-files --others --exclude-standard -- '*pkg.generated.mbti')"
