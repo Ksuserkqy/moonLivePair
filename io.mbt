@@ -112,21 +112,29 @@ extern "js" fn Entry::open_read(self : Entry) -> Handle =
 
 ///|
 /// A small read-ahead window amortizes the metadata parser's field reads.
-/// Full comparison windows replace it. No file is retained after closing.
-extern "js" fn Handle::read(self : Handle, at : Int32, len : Int32) -> Bytes =
-  #| (handle, at, len) => {
+/// Metadata views can outlive a refill, so their storage is immutable.
+/// During comparison each handle owns a separate window. The verifier
+/// consumes both views before either handle advances to the next block.
+extern "js" fn Handle::read(
+  self : Handle,
+  at : Int32,
+  len : Int32,
+  comparing : Bool,
+) -> Bytes =
+  #| (handle, at, len, comparing) => {
   #|   try {
   #|     const fs = process.getBuiltinModule("fs");
   #|     if (!handle || at < 0 || len < 0 || at > handle.size - len) return new Uint8Array(0);
   #|     if (at < handle.start || at + len > handle.start + handle.cache.length) {
-  #|       const size = Math.min(handle.size-at, Math.max(len, 16384));
-  #|       const block = new Uint8Array(size);
+  #|       const start = !comparing && at + len <= 16384 ? 0 : at;
+  #|       const size = comparing ? len : Math.min(handle.size-start, Math.max(len,16384));
+  #|       const block = comparing && handle.cache.length === size ? handle.cache : new Uint8Array(size);
   #|       for (let done = 0; done < size;) {
-  #|         const n = fs.readSync(handle.fd,block,done,size-done,at+done);
+  #|         const n = fs.readSync(handle.fd,block,done,size-done,start+done);
   #|         if (!n) return new Uint8Array(0);
   #|         done += n;
   #|       }
-  #|       handle.start = at;
+  #|       handle.start = start;
   #|       handle.cache = block;
   #|     }
   #|     return handle.cache.subarray(at-handle.start,at-handle.start+len);

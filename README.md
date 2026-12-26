@@ -83,6 +83,10 @@ moon run . -- --preview O1,B6
 
 [核验包](audit/) 与 [元数据包](metadata/) 均无 Node.js 依赖，可运行 `moon test audit metadata --target wasm-gc --deny-warn` 单独验证核心逻辑。测试枚举了 1024 种原件与备份子集组合，也覆盖了分块尾字节、短读及重复原件。
 
+## 大目录和大文件
+
+运行 `node scripts/benchmark.mjs` 可复现 1,000 组改名备份，以及两段 128 MiB 视频仅末字节不同的情况。脚本记录实际读取量、耗时和进程峰值内存。详见[测试方法与实测结果](docs/benchmarks.md)。
+
 ## 一键验收
 
 ```sh

@@ -10,7 +10,7 @@ fn inspect_tree(
   for i, entry in tree.entries() {
     let handle = entry.open_read()
     let file = @audit.identify(i, entry.name(), entry.size(), (at, len) => {
-      handle.read(at, len)[:]
+      handle.read(at, len, false)[:]
     })
     let id = if handle.close() { file.id } else { Err(@audit.Unreadable) }
     let name = if names { file.name } else { "\{prefix}\{i + 1}" }
@@ -31,10 +31,11 @@ fn verify_trees(left : Tree, right : Tree, names : Bool) -> @audit.Report {
     }
     let x = source.open_read()
     let y = copy.open_read()
-    let result = @audit.compare_ranges(a.size, (at, n) => x.read(at, n)[:], (
-      at,
-      n,
-    ) => y.read(at, n)[:])
+    let result = @audit.compare_ranges(
+      a.size,
+      (at, n) => x.read(at, n, true)[:],
+      (at, n) => y.read(at, n, true)[:],
+    )
     let x_ok = x.close()
     let y_ok = y.close()
     if x_ok && y_ok {
