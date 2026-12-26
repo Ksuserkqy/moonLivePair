@@ -24,7 +24,7 @@ sips -s format heic fixtures/original/IMG_001.JPG --out _build/probe/sample.heic
 sips -s format heic --resampleHeightWidth 1080 1600 fixtures/original/IMG_001.JPG --out _build/probe/large.heic
 ```
 
-第二条转换在本机生成了 [3 行 4 列的网格 HEIC](https://github.com/Ksuserkqy/moonLivePair/blob/main/fixtures/grid/synthetic-grid.heic)。主图描述符位于 idat，12 个图块分布在 mdat 中。其他系统版本可能选择不同编码布局。[跨后端测试](https://github.com/Ksuserkqy/moonLivePair/blob/main/examples/memory/main_wbtest.mbt)使用仓库固定样本，在保留 Exif 和文件长度的情况下逐项改变图块引用、尺寸、偏移和长度。即使两端都有相同的结构异常，核验也不应确认完整。
+第二条转换在本机生成了 [3 行 4 列的网格 HEIC](https://github.com/Ksuserkqy/moonLivePair/blob/main/fixtures/grid/synthetic-grid.heic)。主图描述符位于 idat，12 个图块分布在 mdat 中。其他系统版本可能选择不同编码布局。[跨后端测试](https://github.com/Ksuserkqy/moonLivePair/blob/main/test/media/pairing_wbtest.mbt)使用仓库固定样本，在保留 Exif 和文件长度的情况下逐项改变图块引用、尺寸、偏移和长度。即使两端都有相同的结构异常，核验也不应确认完整。
 
 ## 与 Apple 框架交叉核对
 
@@ -43,13 +43,13 @@ node test/apple-check.mjs
 
 ## 视频损坏回归
 
-[内存测试](https://github.com/Ksuserkqy/moonLivePair/blob/main/examples/memory/main_wbtest.mbt)以合成的 Apple 导出视频为基础，在不改变配对标识、轨道类型和文件长度的情况下构造 19 个异常变体。例如把第二块的起点前移到第一块内，或后移一字节使它跨出媒体区间。即使原件与备份共享同一个异常，程序也不会认定这一组完整。
+[内存测试](https://github.com/Ksuserkqy/moonLivePair/blob/main/test/media/pairing_wbtest.mbt)以合成的 Apple 导出视频为基础，在不改变配对标识、轨道类型和文件长度的情况下构造 19 个异常变体。例如把第二块的起点前移到第一块内，或后移一字节使它跨出媒体区间。即使原件与备份共享同一个异常，程序也不会认定这一组完整。
 
 [CLI 测试](https://github.com/Ksuserkqy/moonLivePair/blob/main/test/cli.test.mjs)另外重组采样表，覆盖 64 位偏移、固定大小和冲突偏移表。有效索引只能证明视频块的位置有对应字节，无法判断这些字节能否解码或进行实况播放。
 
 ## 参考
 
-JPEG 帧与扫描头的字段约束参考 [ITU-T T.81 附录 B 第 2.2 和 2.3 节](https://www.w3.org/Graphics/JPEG/itu-t81.pdf#page=39)。[内存回归](https://github.com/Ksuserkqy/moonLivePair/blob/main/examples/memory/main_wbtest.mbt)逐项改动合成 JPEG 的帧头或扫描头，保留 Exif 和文件长度。两端共用同一个异常时也不会把该组计为完整。
+JPEG 帧与扫描头的字段约束参考 [ITU-T T.81 附录 B 第 2.2 和 2.3 节](https://www.w3.org/Graphics/JPEG/itu-t81.pdf#page=39)。[内存回归](https://github.com/Ksuserkqy/moonLivePair/blob/main/test/media/pairing_wbtest.mbt)逐项改动合成 JPEG 的帧头或扫描头，保留 Exif 和文件长度。两端共用同一个异常时也不会把该组计为完整。
 
 实现为独立编写的 MoonBit 代码，未移植第三方库。设计参考 [Apple 实况配对说明](https://developer.apple.com/documentation/avfoundation/avcapturephotosettings/livephotomoviemetadata)、[QuickTime 文件格式](https://developer.apple.com/documentation/quicktime-file-format)、[美国国会图书馆 HEIF 说明](https://www.loc.gov/preservation/digital/formats/fdd/fdd000525.shtml) 和 [ExifTool 的 Apple 标签定义](https://github.com/exiftool/exiftool/blob/master/lib/Image/ExifTool/Apple.pm)。网格字段布局另对照了 [libheif 分块图像说明](https://github.com/strukturag/libheif/wiki/Reading-and-Writing-Tiled-Images)及其[网格描述符读取](https://github.com/strukturag/libheif/blob/master/libheif/image-items/grid.cc)。
 

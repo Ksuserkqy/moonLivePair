@@ -12,6 +12,7 @@ target/
 .mooncakes/
 .moonagent
 /examples/memory/*.generated.mbt
+/test/media/*.generated.mbt
 
 # Editor and OS metadata
 .DS_Store

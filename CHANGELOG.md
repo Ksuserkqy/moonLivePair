@@ -2,6 +2,19 @@
 
 [初始原型 a566ccf](https://github.com/Ksuserkqy/moonLivePair/tree/a566ccf) 已有三组 JPG/MOV 合成样本、固定目录演示和基础测试。以下记录说明此后新增的能力，便于对照[完整变更](https://github.com/Ksuserkqy/moonLivePair/compare/a566ccf...main)。各项编号链接到实际 PR。
 
+## [v0.3.0](https://github.com/Ksuserkqy/moonLivePair/releases/tag/v0.3.0) · 2026-12-27
+
+[与 v0.2.0 比较](https://github.com/Ksuserkqy/moonLivePair/compare/v0.2.0...v0.3.0) · 运行 `moon add Ksuserkqy/livepair@0.3.0` 安装 [Mooncakes 核验库](https://mooncakes.io/docs/Ksuserkqy/livepair)。离线页与 CLI 继续通过 GitHub Release 提供。
+
+| 变化 | 如何验证 |
+| --- | --- |
+| [#31](https://github.com/Ksuserkqy/moonLivePair/pull/31) [#37](https://github.com/Ksuserkqy/moonLivePair/pull/37) 直接核对内存中的原件和备份，逐行输出核验与预演结果 | [内存示例](examples/memory/main.mbt)和[报告接口](report/README.mbt.md) |
+| [#32](https://github.com/Ksuserkqy/moonLivePair/pull/32) 两端的 JPEG 即使字节完全相同，帧头或首个扫描头不符合支持的结构时仍需复核 | [异常分量与扫描参数回归](test/media/pairing_wbtest.mbt) |
+| [#33](https://github.com/Ksuserkqy/moonLivePair/pull/33) [#36](https://github.com/Ksuserkqy/moonLivePair/pull/36) 检查每次元数据读取失败的结果，隔离每轮覆盖率记录 | [三后端测试与覆盖率](CONTRIBUTING.md#测试范围) |
+| [#34](https://github.com/Ksuserkqy/moonLivePair/pull/34) [#35](https://github.com/Ksuserkqy/moonLivePair/pull/35) 分开构建纯 MoonBit 包和完整演示附件 | [独立模块安装测试](test/package.mjs)及[附件校验](scripts/build-release.mjs) |
+
+从旧版工作区升级时，若 `examples/memory` 中仍有旧工具生成的 `*.generated.mbt`，请将这四个生成文件移出源码目录。新版示例和[跨后端测试](test/media/)共用一套嵌入数据。全新克隆可直接运行。
+
 ## [v0.2.0](https://github.com/Ksuserkqy/moonLivePair/releases/tag/v0.2.0) · 2026-12-27
 
 [与 v0.1.0 比较](https://github.com/Ksuserkqy/moonLivePair/compare/v0.1.0...v0.2.0) · 新增找回线索、补备份清单和模拟复核，强化 HEIC 与 MOV 结构核验。完整发布包提供两套合成目录、离线网页、CLI 和一分钟演示。
@@ -21,7 +34,7 @@
 | [#18](https://github.com/Ksuserkqy/moonLivePair/pull/18) 模拟补齐 | 对两份新增的合成副本重新执行核验，再与独立 CLI 结果比对 | [模拟前后](docs/offline.md#模拟补齐并复核) |
 | [#19](https://github.com/Ksuserkqy/moonLivePair/pull/19) [#21](https://github.com/Ksuserkqy/moonLivePair/pull/21) [#22](https://github.com/Ksuserkqy/moonLivePair/pull/22) 本地目录核验 | 分阶段显示读取和字节进度，支持临时查看路径、按编号精确搜索及其他备份分页 | [断网浏览器回归](test/browser.cjs) |
 | [#20](https://github.com/Ksuserkqy/moonLivePair/pull/20) JPEG 预读 | 大图避免重复读取起始区域，继续核对结束标记和原始字节 | [读量对照](docs/benchmarks.md#大图的头部预读) |
-| [#25](https://github.com/Ksuserkqy/moonLivePair/pull/25) [#26](https://github.com/Ksuserkqy/moonLivePair/pull/26) 媒体结构检查 | 验证 HEIC 网格图块和 MOV 视频采样区间。即使两端都缺相同的必要区间也要求复核 | [结构异常回归](examples/memory/main_wbtest.mbt) |
+| [#25](https://github.com/Ksuserkqy/moonLivePair/pull/25) [#26](https://github.com/Ksuserkqy/moonLivePair/pull/26) 媒体结构检查 | 验证 HEIC 网格图块和 MOV 视频采样区间。即使两端都缺相同的必要区间也要求复核 | [结构异常回归](test/media/pairing_wbtest.mbt) |
 
 ## [v0.1.0](https://github.com/Ksuserkqy/moonLivePair/releases/tag/v0.1.0) · 2026-12-26 · 初版
 

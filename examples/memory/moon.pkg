@@ -1,34 +1,6 @@
 import {
   "Ksuserkqy/livepair/audit",
+  "Ksuserkqy/livepair/test/media",
 }
 
-import {
-  "Ksuserkqy/livepair/metadata",
-} for "wbtest"
-
 pkgtype(kind: "executable")
-
-options(
-  "pre-build": [
-    {
-      "input": "../../fixtures/formats/synthetic.heic",
-      "output": "still.generated.mbt",
-      "command": ":embed --binary --name still -i $input -o $output",
-    },
-    {
-      "input": "../../fixtures/formats/avfoundation.MOV",
-      "output": "motion.generated.mbt",
-      "command": ":embed --binary --name motion -i $input -o $output",
-    },
-    {
-      "input": "../../fixtures/grid/synthetic-grid.heic",
-      "output": "grid.generated.mbt",
-      "command": ":embed --binary --name grid_still -i $input -o $output",
-    },
-    {
-      "input": "../../fixtures/original/IMG_001.JPG",
-      "output": "converted.generated.mbt",
-      "command": ":embed --binary --name jpeg -i $input -o $output",
-    },
-  ],
-)

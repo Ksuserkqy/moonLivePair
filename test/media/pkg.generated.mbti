@@ -1,0 +1,19 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "Ksuserkqy/livepair/test/media"
+
+// Values
+pub fn samples() -> Samples
+
+// Errors
+
+// Types and methods
+pub struct Samples {
+  still : Bytes
+  motion : Bytes
+  jpeg : Bytes
+  grid_still : Bytes
+}
+
+// Type aliases
+
+// Traits
