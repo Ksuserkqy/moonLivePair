@@ -1,6 +1,6 @@
 # LivePair
 
-[简体中文](README.md) · [MoonBit example](examples/memory/main.mbt) · [MIT](LICENSE)
+[简体中文](README.md) · [MoonBit example](https://github.com/Ksuserkqy/moonLivePair/blob/main/examples/memory/main.mbt) · [MIT](LICENSE)
 
 Both folders contain six files. Only one of three Live Photo pairs has both of its original files in the backup. LivePair shows how a renamed movie, a replaced photo and a transcoded video lead to three different outcomes.
 
@@ -16,16 +16,24 @@ For the folder exercises, extract `LivePair-v*.zip` from the [latest release](ht
 2. Click **清空选择** to clear the selection. Check B1, then B3. The first pair loses its last photo backup when both copies are excluded.
 3. Click **拆分第 1 组** to exclude O1 and B6. Both roles still exist, but neither folder contains the complete pair.
 4. Open **补备份清单** and click **模拟补齐并复核**. LivePair adds two synthetic copies in memory and rescans. All three pairs now have the original bytes, while pairs 1 and 3 still have multiple candidates. Click **还原样例** to reset.
-5. Switch to **本地目录** and select [original](fixtures/original/) and [backup](fixtures/backup/). Click **开始核验** to scan. Names are hidden by default. Use **全选原件** and **导出 JSON** to verify that `preview.lost_roles` lists O3 and O6. The checklist can temporarily display paths without including them in anonymous exports.
+5. Switch to **本地目录** and select [original](https://github.com/Ksuserkqy/moonLivePair/tree/main/fixtures/original/) and [backup](https://github.com/Ksuserkqy/moonLivePair/tree/main/fixtures/backup/). Click **开始核验** to scan. Names are hidden by default. Use **全选原件** and **导出 JSON** to verify that `preview.lost_roles` lists O3 and O6. The checklist can temporarily display paths without including them in anonymous exports.
 6. In the kit, try `heic/original` and `heic/backup`. The movie was renamed and the 12-tile HEIC has different bytes. Search for L1 to see a separate backup-only group containing a photo and two movie variants.
 
 The browser cannot reliably check hard links, overlapping roots or filesystem changes. Its report always requests review. For stronger file identity checks, run the CLI after the export has finished.
 
-## Run locally
+## Install the MoonBit library
 
-Install [MoonBit](https://www.moonbitlang.com/download/) and Node.js 24.x (24.4 or later for the integration suite). From the repository root run the following commands.
+Run `moon add Ksuserkqy/livepair@0.3.0` in a MoonBit project. The [Mooncakes module](https://mooncakes.io/docs/Ksuserkqy/livepair) contains three portable packages for JS, Wasm GC and Native. Import `Ksuserkqy/livepair/audit` and call `@audit.verify_bytes(originals, backups)` with two arrays of relative names and bytes. The result hides names by default. You can also import `Ksuserkqy/livepair/metadata` to parse a pairing identifier or `Ksuserkqy/livepair/report` for a read-only checklist.
+
+Try the [standalone example](README.md#在-moonbit-项目中使用). With identical, truncated movies on both sides, it reports zero complete pairs and blocks the preview. The repository includes a [working example with synthetic HEIC and MOV data](https://github.com/Ksuserkqy/moonLivePair/blob/main/examples/memory/main.mbt).
+
+## Run from source
+
+Install [MoonBit](https://www.moonbitlang.com/download/) and Node.js 24.x (24.4 or later for the integration suite). The verification script requires moonc 1.0.0-rc1 or newer. We tested rc2 and rc3.
 
 ```sh
+git clone https://github.com/Ksuserkqy/moonLivePair.git
+cd moonLivePair
 moon run .
 moon run . -- --json --preview O1,B6
 moon run . -- --json fixtures/original fixtures/backup
@@ -47,6 +55,6 @@ Open **补备份清单** or run `moon run . -- --checklist` for a read-only list
 - `recovery_clues` groups backups whose ID is known but whose original role is missing or duplicated. These files can help locate a lost counterpart. They are never counted as verified copies.
 - `backup_only_groups` collects photos and movies sharing an ID absent from the original folder. Keep every version. A matching ID alone cannot prove byte identity.
 - The parser checks grid tile extents in supported HEIC layouts and local video chunk indexes in classic MOV files. It rejects unsupported structures for review. It does not decode media streams.
-- The [embedded example](examples/memory/) exercises both packages without Node APIs. CI tests the portable core on JS, Wasm GC and Native. See the [benchmark script](scripts/benchmark.mjs) for a reproducible last-byte difference test.
+- The [embedded example](https://github.com/Ksuserkqy/moonLivePair/tree/main/examples/memory/) exercises both packages without Node APIs. CI tests the portable core on JS, Wasm GC and Native. See the [benchmark script](https://github.com/Ksuserkqy/moonLivePair/blob/main/scripts/benchmark.mjs) for a reproducible last-byte difference test.
 
-Single files are limited to 2,147,483,647 bytes. All public media are synthetic. The optional [Apple framework check](test/AppleCheck.swift) covers selected metadata layouts. Compatibility across devices and playback remain unverified.
+Single files are limited to 2,147,483,647 bytes. All public media are synthetic. The optional [Apple framework check](https://github.com/Ksuserkqy/moonLivePair/blob/main/test/AppleCheck.swift) covers selected metadata layouts. Compatibility across devices and playback remain unverified.

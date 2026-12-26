@@ -29,8 +29,13 @@ jobs:
       - name: Check compiler, build release, test JS, Wasm GC and CLI, measure coverage
         id: checks
         run: bash scripts/check.sh
-      - name: Verify portable packages and embedded media on Native
-        run: moon test audit metadata report examples/memory --target native --deny-warn
+      - name: Build all declared targets and test portable packages on Native
+        run: |
+          moon check --target all --deny-warn
+          moon build --release --target all --deny-warn
+          moon test --target native --deny-warn
+      - name: Test Mooncakes archive, public docs and standalone consumers
+        run: node test/package.mjs --native
       - name: Check generated public interfaces
         run: |
           moon info
@@ -50,6 +55,13 @@ jobs:
         with:
           name: LivePair-offline
           path: _build/LivePair.html
+          if-no-files-found: error
+          retention-days: 30
+      - name: Save the tested Mooncakes archive
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: LivePair-mooncakes
+          path: _build/publish/Ksuserkqy-livepair-*.zip
           if-no-files-found: error
           retention-days: 30
       - name: Save the verified demo kit with synthetic folders

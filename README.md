@@ -2,7 +2,7 @@
 
 [![Verify](https://github.com/Ksuserkqy/moonLivePair/actions/workflows/verify.yml/badge.svg)](https://github.com/Ksuserkqy/moonLivePair/actions/workflows/verify.yml)
 
-[English](README.en.md) · [一分钟复现](docs/demo.md) · [更新记录](CHANGELOG.md) · [参与改进](CONTRIBUTING.md)
+[English](README.en.md) · [一分钟复现](https://github.com/Ksuserkqy/moonLivePair/blob/main/docs/demo.md) · [Mooncakes](https://mooncakes.io/docs/Ksuserkqy/livepair) · [更新记录](https://github.com/Ksuserkqy/moonLivePair/blob/main/CHANGELOG.md) · [参与改进](https://github.com/Ksuserkqy/moonLivePair/blob/main/CONTRIBUTING.md)
 
 **两边各有 6 个文件，为什么 3 组实况里只有 1 组保留了原始字节？**
 
@@ -18,20 +18,70 @@
 
 也可以在本地运行 `node scripts/build-kit.mjs` 生成带合成目录的演示包，或用 `node scripts/build-web.mjs` 只生成单文件。需要 MoonBit 和 Node.js 24。
 
-打开后先观察移除全部原件的风险，再点击“拆分第 1 组”。打开“补备份清单”并点击“模拟补齐并复核”，观察完整备份如何从 1 组增至 3 组。最后切换到“本地目录”核验自己的导出文件。见[离线演示说明](docs/offline.md)。
+打开后先观察移除全部原件的风险，再点击“拆分第 1 组”。打开“补备份清单”并点击“模拟补齐并复核”，观察完整备份如何从 1 组增至 3 组。最后切换到“本地目录”核验自己的导出文件。见[离线演示说明](https://github.com/Ksuserkqy/moonLivePair/blob/main/docs/offline.md)。
 
-![三组合成实况照片的字节核验与只读清理预演](docs/offline-demo.png)
+![三组合成实况照片的字节核验与只读清理预演](https://raw.githubusercontent.com/Ksuserkqy/moonLivePair/main/docs/offline-demo.png)
 
-## 命令行快速体验
+## 在 MoonBit 项目中使用
 
-安装 [MoonBit 稳定工具链](https://www.moonbitlang.com/download/) 和 Node.js 24，在仓库根目录运行。验收脚本要求 `moonc` 至少为 `1.0.0-rc1`，推荐 `1.0.0-rc3` 或更新的稳定版。默认使用 JavaScript 后端。
+通过 [Mooncakes](https://mooncakes.io/docs/Ksuserkqy/livepair) 安装 `Ksuserkqy/livepair`。库支持 JS、Wasm GC 和 Native，只依赖 MoonBit Core。已有项目可直接运行 `moon add Ksuserkqy/livepair@0.3.0`。从空目录试用时，先[安装 MoonBit](https://www.moonbitlang.com/download/)，再创建一个示例模块。
 
 ```sh
-moon run .
-moon test
+mkdir livepair-example
+cd livepair-example
+printf '%s\n' 'name = "demo/backup_check"' 'version = "0.1.0"' > moon.mod
+moon add Ksuserkqy/livepair@0.3.0
 ```
 
-[原始目录](fixtures/original/)和[备份目录](fixtures/backup/)各有 3 张 JPG 和 3 个 MOV。实际只有 **1 组**完整保留了原件。
+创建 `moon.pkg`。
+
+```moonbit
+import {
+  "Ksuserkqy/livepair/audit",
+  "Ksuserkqy/livepair/report",
+}
+
+pkgtype(kind: "executable")
+```
+
+创建 `main.mbt`。下面故意给两端相同的截断视频，检查它能否被误判为完整备份。
+
+```moonbit
+///|
+fn main {
+  let files = [("clip.mov", b"bad")]
+  let scan = @audit.verify_bytes(files, files)
+  println("完整组数 \{scan.complete_byte_identical_pairs}")
+  println(@report.describe(scan.files[0].status))
+  let plan = @audit.preview(scan, ["O1"]).unwrap()
+  println(plan.decision)
+}
+```
+
+运行 `moon run . --target wasm-gc`，预期输出如下。
+
+```text
+完整组数 0
+元数据结构异常
+block
+```
+
+把两组 `(相对文件名, Bytes)` 分别传给 `verify_bytes` 即可核对已有的内存文件。默认隐藏名称。处理大文件或硬链接时，请参考[分块读取和文件身份检查](audit/README.mbt.md)。[元数据包](metadata/README.md)可单独解析标识，[报告包](report/README.mbt.md)可生成只读清单。
+
+## 从源码运行
+
+网页、命令行、合成样例和完整测试随 GitHub 仓库提供。安装 [MoonBit 稳定工具链](https://www.moonbitlang.com/download/) 和 Node.js 24。验收脚本要求 `moonc` 至少为 `1.0.0-rc1`，推荐 `1.0.0-rc3` 或更新的稳定版。默认使用 JavaScript 后端。
+
+```sh
+git clone https://github.com/Ksuserkqy/moonLivePair.git
+cd moonLivePair
+moon version --all --no-path
+moon run .
+moon test
+moon run examples/memory --target wasm-gc
+```
+
+[原始目录](https://github.com/Ksuserkqy/moonLivePair/tree/main/fixtures/original/)和[备份目录](https://github.com/Ksuserkqy/moonLivePair/tree/main/fixtures/backup/)各有 3 张 JPG 和 3 个 MOV。实际只有 **1 组**完整保留了原件。
 
 | 原始组 | 备份中的情况 | 核验结果 |
 | --- | --- | --- |
@@ -39,7 +89,7 @@ moon test
 | IMG_002 | 同名 JPG 被另一张照片替代 | 缺少原图 |
 | IMG_003 | 视频转码后仍带有原标识 | 内容已变 |
 
-[预期结果](fixtures/expected.json)逐项列出同标识候选和完全相同的副本。
+[预期结果](https://github.com/Ksuserkqy/moonLivePair/blob/main/fixtures/expected.json)逐项列出同标识候选和完全相同的副本。
 
 ## 核验自己的两个目录
 
@@ -52,7 +102,7 @@ moon run . -- --json --strict private/original private/backup
 把示例路径换成实际目录。程序递归读取文件，要求两端目录可读且互不包含。建议先在两个单独导出的测试目录中试用。个人样本只放在 Git 已忽略的 `private/` 或仓库外。
 
 - 默认隐藏真实目录名、文件名和配对标识。原件以 O 编号，备份以 B 编号。加 `--show-names` 可在本机查看相对路径，请勿公开这份报告。
-- `--json` 输出[机器可读报告](docs/cli.md)。`--strict` 让待复核结果返回退出码 1。输入无效或目录在核验时发生变化则返回 2，放弃整份报告。
+- `--json` 输出[机器可读报告](https://github.com/Ksuserkqy/moonLivePair/blob/main/docs/cli.md)。`--strict` 让待复核结果返回退出码 1。输入无效或目录在核验时发生变化则返回 2，放弃整份报告。
 - 目录内的符号链接、其他格式和特殊文件只计数，不参与配对。指向原件的硬链接不算独立副本。单个文件上限为 2,147,483,647 字节。
 
 ## 哪些原件要补存
@@ -89,12 +139,12 @@ moon run . -- --preview O1,B6
 
 如果原始端只剩静态图，备份中却有同标识的视频，页面和 CLI 会在该组列出**找回线索**。同一角色有多份原件时也会列出对应备份。缺少唯一的原件作参照，这些文件不能计入完整备份，预演排除其中任何一份都会提示保留。
 
-原始端整组都找不到时，页面和 CLI 会单列[仅备份端线索](docs/cli.md#仅备份端线索)。例如备份里有同标识的两张图和一段视频，点击线索编号 L1 即可一起查看三份文件。请保留所有版本。线索不会增加完整组数，也不计入补存量。
+原始端整组都找不到时，页面和 CLI 会单列[仅备份端线索](https://github.com/Ksuserkqy/moonLivePair/blob/main/docs/cli.md#仅备份端线索)。例如备份里有同标识的两张图和一段视频，点击线索编号 L1 即可一起查看三份文件。请保留所有版本。线索不会增加完整组数，也不计入补存量。
 
 - [audit/pairing.mbt](audit/pairing.mbt) 建立按标识和角色划分的索引，区分候选、字节相同、字节变化和读取失败。大小相等的文件以 256 KiB 为一块对比，直至发现差异或完成最后一块。
-- [pairing.mbt](pairing.mbt) 将本地目录接入核验包，按需打开候选文件。
-- [io.mbt](io.mbt) 通过 Node.js 读取文件区间并检查目录快照，[main.mbt](main.mbt) 输出逐文件结果。[report](report/README.mbt.md) 为 CLI 和离线页生成同一份清单正文。
-- [pairing_wbtest.mbt](pairing_wbtest.mbt) 验证改名、同名冲突、缺失标识与转码情况。
+- [pairing.mbt](https://github.com/Ksuserkqy/moonLivePair/blob/main/pairing.mbt) 将本地目录接入核验包，按需打开候选文件。
+- [io.mbt](https://github.com/Ksuserkqy/moonLivePair/blob/main/io.mbt) 通过 Node.js 读取文件区间并检查目录快照，[main.mbt](https://github.com/Ksuserkqy/moonLivePair/blob/main/main.mbt) 输出逐文件结果。[report](report/README.mbt.md) 为 CLI 和离线页生成同一份清单正文。
+- [pairing_wbtest.mbt](https://github.com/Ksuserkqy/moonLivePair/blob/main/pairing_wbtest.mbt) 验证改名、同名冲突、缺失标识与转码情况。
 
 ## 支持范围
 
@@ -112,7 +162,7 @@ moon run . -- --preview O1,B6
 
 ## 大目录和大文件
 
-运行 `node scripts/benchmark.mjs` 可复现 1,000 组改名备份、32 组 1 MiB JPEG 的头部预读，以及两段 128 MiB 视频仅末字节不同的情况。脚本记录定位读取量、耗时和进程峰值内存。详见[测试方法与实测结果](docs/benchmarks.md)。
+运行 `node scripts/benchmark.mjs` 可复现 1,000 组改名备份、32 组 1 MiB JPEG 的头部预读，以及两段 128 MiB 视频仅末字节不同的情况。脚本记录定位读取量、耗时和进程峰值内存。详见[测试方法与实测结果](https://github.com/Ksuserkqy/moonLivePair/blob/main/docs/benchmarks.md)。
 
 ## 一键验收
 
@@ -122,9 +172,11 @@ bash scripts/check.sh
 
 脚本运行格式与零警告检查、JS 与 Wasm GC 测试、合成演示、发布构建、命令行集成测试和小规模读取量回归，并生成离线 HTML、核对演示包内的两套目录。请安装 MoonBit 和 Node.js 24.x（集成测试使用 [24.4.0 起提供的临时目录接口](https://nodejs.org/docs/latest-v24.x/api/fs.html#fsmkdtempdisposablesyncprefix-options)）。本地验收无需联网或安装 npm 包。
 
-单独运行 `node scripts/coverage.mjs` 可查看三个 MoonBit 库包的行覆盖率。每次使用独立构建目录，逐包检查是否达到 95%，并核对源文件清单。CLI、浏览器、示例和测试文件不计入这个比例。对照[测试范围与复现方法](CONTRIBUTING.md#测试范围)查看各层的检查方式。
+单独运行 `node scripts/coverage.mjs` 可查看三个 MoonBit 库包的行覆盖率。每次使用独立构建目录，逐包检查是否达到 95%，并核对源文件清单。CLI、浏览器、示例和测试文件不计入这个比例。对照[测试范围与复现方法](https://github.com/Ksuserkqy/moonLivePair/blob/main/CONTRIBUTING.md#测试范围)查看各层的检查方式。
 
-[GitHub Actions](.github/workflows/verify.yml) 还会执行 Native 核心测试，检查公开接口，并用断网 Chromium 比对离线页面和命令行的报告。开发约定和其他可选检查见[贡献指南](CONTRIBUTING.md)。
+[GitHub Actions](https://github.com/Ksuserkqy/moonLivePair/blob/main/.github/workflows/verify.yml) 还会构建所有声明的后端、运行 Native 测试、检查公开接口，并用断网 Chromium 比对离线页面和命令行的报告。命令行与浏览器 Worker 仅使用 JS 后端。
+
+在仓库运行 `node test/package.mjs` 可离线核对 Mooncakes 包，需要 `unzip`。脚本会解压实际发布包，在独立模块中运行本页代码和四个合成文件的正反例。有 C 工具链时可加 `--native`。使用 `--registry` 时从 Mooncakes 安装标明的版本，需要联网。更多检查见[贡献指南](https://github.com/Ksuserkqy/moonLivePair/blob/main/CONTRIBUTING.md)。
 
 ## 许可证
 

@@ -46,3 +46,17 @@ git status --short
 | 网页 | [离线浏览器测试](docs/offline.md#开发和验证) | 浏览器断网打开单文件，核对两套合成目录与 CLI 的一致性、导出和六种屏宽 |
 
 `node scripts/coverage.mjs` 使用 MoonBit 默认 JS 后端重新运行带插桩的测试，读取本地 Coveralls 格式的行计数，不上传源码或数据。每个核心包分别计算命中行数除以可计数行数，忽略未插桩的行。CI 在运行摘要中显示各包结果。行覆盖率无法证明所有分支、所有真实媒体布局或系统播放行为都已验证。
+
+## 检查 Mooncakes 包
+
+用 `moon package --list` 查看将要发布的文件。根目录的 [`.moonignore`](.moonignore) 对发布包采用逐文件清单，新增核心包文件时请一并更新。CLI 和浏览器 Worker 依赖 JS 宿主，仅在 GitHub 源码和发布附件中提供。
+
+```sh
+moon check --target all --deny-warn
+moon build --target all --release --deny-warn
+node test/package.mjs --native
+```
+
+最后一条命令需要 Node.js 24.4 以上的 24.x、`unzip` 和 C 工具链。去掉 `--native` 可只运行 JS 和 Wasm GC。脚本逐项比对包内路径和内容，再运行包内测试、生成 API 文档，通过临时 `moon.work` 从独立项目调用三个包。它会核对 README 示例的输出和嵌入合成数据的完整核验流程。
+
+发布后可运行 `node test/package.mjs --registry --native`。该模式在新的消费项目中执行 `moon add`，不使用工作区的本地库。工作流只打包验证，发布凭据不进入 CI。

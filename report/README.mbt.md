@@ -21,4 +21,4 @@ test "an estimate of zero still lists unpaired originals" {
 - 未成对原件、读取失败和仅备份端线索另行列出。备份字节估算只使用 `report.checklist.total_bytes`。
 - `printable` 把文件名中的换行、控制符和文字方向控制符转成可见文本。请用 JSON 取得原始报告字段，不要从展示文本反推文件路径。
 
-命令行调用见 [main.mbt](../main.mbt)，离线端调用见 [Worker](../web/worker/main.mbt)。网页仅在打开清单时请求正文。导出使用 Worker 中的本次报告，无法读取页面临时显示的路径。
+命令行调用见 [main.mbt](https://github.com/Ksuserkqy/moonLivePair/blob/main/main.mbt)，离线端调用见 [Worker](https://github.com/Ksuserkqy/moonLivePair/blob/main/web/worker/main.mbt)。网页仅在打开清单时请求正文。导出使用 Worker 中的本次报告，无法读取页面临时显示的路径。
