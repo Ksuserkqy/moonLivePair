@@ -1,0 +1,69 @@
+{
+  "original_pairs": 3,
+  "complete_byte_identical_pairs": 1,
+  "original_cleanup": "block",
+  "files": [
+    {
+      "source": "IMG_001.JPG",
+      "id": "01900000-0000-4100-8000-000000000001",
+      "id_role_candidates": [
+        "IMG_001.JPG",
+        "IMG_002.JPG"
+      ],
+      "exact_copies": [
+        "IMG_001.JPG",
+        "IMG_002.JPG"
+      ],
+      "status": "exact"
+    },
+    {
+      "source": "IMG_001.MOV",
+      "id": "01900000-0000-4100-8000-000000000001",
+      "id_role_candidates": [
+        "renamed.MOV"
+      ],
+      "exact_copies": [
+        "renamed.MOV"
+      ],
+      "status": "exact"
+    },
+    {
+      "source": "IMG_002.JPG",
+      "id": "01900000-0000-4100-8000-000000000002",
+      "id_role_candidates": [],
+      "exact_copies": [],
+      "status": "missing"
+    },
+    {
+      "source": "IMG_002.MOV",
+      "id": "01900000-0000-4100-8000-000000000002",
+      "id_role_candidates": [
+        "IMG_001.MOV"
+      ],
+      "exact_copies": [
+        "IMG_001.MOV"
+      ],
+      "status": "exact"
+    },
+    {
+      "source": "IMG_003.JPG",
+      "id": "01900000-0000-4100-8000-000000000003",
+      "id_role_candidates": [
+        "IMG_003.JPG"
+      ],
+      "exact_copies": [
+        "IMG_003.JPG"
+      ],
+      "status": "exact"
+    },
+    {
+      "source": "IMG_003.MOV",
+      "id": "01900000-0000-4100-8000-000000000003",
+      "id_role_candidates": [
+        "IMG_003.MOV"
+      ],
+      "exact_copies": [],
+      "status": "bytes_changed"
+    }
+  ]
+}
