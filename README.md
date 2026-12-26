@@ -106,7 +106,7 @@ moon run . -- --preview O1,B6
 
 ## 大目录和大文件
 
-运行 `node scripts/benchmark.mjs` 可复现 1,000 组改名备份，以及两段 128 MiB 视频仅末字节不同的情况。脚本记录实际读取量、耗时和进程峰值内存。详见[测试方法与实测结果](docs/benchmarks.md)。
+运行 `node scripts/benchmark.mjs` 可复现 1,000 组改名备份、32 组 1 MiB JPEG 的头部预读，以及两段 128 MiB 视频仅末字节不同的情况。脚本记录定位读取量、耗时和进程峰值内存。详见[测试方法与实测结果](docs/benchmarks.md)。
 
 ## 一键验收
 
