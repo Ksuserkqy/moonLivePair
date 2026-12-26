@@ -180,4 +180,6 @@ bash scripts/check.sh
 
 ## 许可证
 
-本项目采用 [MIT 许可证](LICENSE)。
+LivePair 的源代码采用 [MIT 许可证](LICENSE)，可在 [OSI 许可证目录](https://opensource.org/license/mit)查阅。配对与容器解析逻辑使用 MoonBit 独立实现，所参考的格式文档与开源资料见[参考来源](metadata/README.md#参考)。
+
+Mooncakes 包仅依赖 MoonBit Core。离线页内置项目许可、Core 的 Apache 2.0 许可和声明，完整版 ZIP 同时附带原文。Playwright 和 FFmpeg 仅用于验证和录制。[发布附件构建与校验](https://github.com/Ksuserkqy/moonLivePair/blob/main/docs/offline.md#构建-github-release-附件)说明如何复现。

@@ -1,0 +1,20 @@
+四、命令行和演示视频
+
+LivePair-demo.mp4 是一分钟无声中文字幕演示。
+在解压后的 LivePair 目录打开终端，用 Node.js 24 执行以下命令。
+已包含 MoonBit 编译的 livepair.js，无需安装 MoonBit 或 npm 依赖。
+
+  node livepair.js --checklist
+  node livepair.js --preview originals
+  node livepair.js --preview O1,B6
+  node livepair.js --json --preview originals fixtures/original fixtures/backup
+  node livepair.js --json --preview B5 heic/original heic/backup
+  node livepair.js --help
+
+帮助中用于源码的 moon run . -- 在本包中可直接换成 node livepair.js。
+以上示例只用合成文件。核验自己的资料时，请明确指定两个独立目录。
+第一个目录是原件，第二个是备份。含相对路径的 --show-names 输出请勿公开。
+使用 --strict 时，存在待复核项会返回 1，参数、目录或扫描错误会返回 2。
+
+本项目的 MIT 许可证见 LICENSE。命令行使用的 MoonBit Core 许可及声明见
+MoonBit-Core-LICENSE 和 MoonBit-Core-NOTICE。离线页已内置对应的许可和声明。

@@ -2,9 +2,8 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { homedir } from 'node:os';
-import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { coreLicense, coreNotice } from './core-notices.mjs';
 
 process.chdir(fileURLToPath(new URL('..', import.meta.url)));
 execFileSync('moon', ['build','--release','--deny-warn','web/worker'], {stdio:'inherit'});
@@ -25,9 +24,7 @@ for (const side of ['original','backup']) {
 if (fixtureDigest.digest('hex') !== '4f4579c5b5fe5e8d274f0fe2437cf6668fef8dc82f6e72381ad286eccb50d720') {
   throw Error('Demo media differ from reviewed fixtures. Refusing to embed files.');
 }
-const core = join(process.env.MOON_HOME || join(homedir(),'.moon'),'lib','core');
-assets.licenses = [read('LICENSE'),'MoonBit Core',read(join(core,'LICENSE')),
-  read(join(core,'NOTICE'))].join('\n\n');
+assets.licenses = [read('LICENSE'),'MoonBit Core',coreLicense,coreNotice].join('\n\n');
 const css = read('web/style.css');
 const js = [read('web/app.js'),read('web/checklist.js')].join('\n');
 const digest = text => 'sha256-' + createHash('sha256').update(text).digest('base64');

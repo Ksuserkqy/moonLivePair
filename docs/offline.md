@@ -102,3 +102,15 @@ NODE_PATH="$PWD/_build/browser-test/node_modules" node scripts/record-demo.cjs
 | 30–40 秒 | 打开补备份清单，查看两处同路径冲突，再模拟补齐并复核 |
 | 40–55 秒 | 选择本地样例目录，用匿名编号找回 O3 和 O6 |
 | 55–60 秒 | 回到样例，强调保留原件及播放验证的边界 |
+
+## 构建 GitHub Release 附件
+
+在准备发布的 Git 提交上，使用上述录制环境以及 `git`、`tar`、`zip`、`unzip` 和 `ffprobe`。在仓库根目录运行以下命令。
+
+```sh
+NODE_PATH="$PWD/_build/browser-test/node_modules" node scripts/build-release.mjs
+```
+
+[构建脚本](../scripts/build-release.mjs)在临时目录解出 `HEAD`，重新运行本地验收、构建网页和命令行、录制视频。它会解码视频、回解 ZIP、逐个比较文件，在断网浏览器中操作解压后的网页，并直接运行包内 CLI。通过后将四份附件放进新建的 `_build/release-v版本号-随机串/`。脚本不上传文件、不打标签。字体、浏览器和编码器版本会影响视频字节。
+
+同时下载网页、视频、完整版 ZIP 和 `SHA256SUMS.txt` 后，可在下载目录运行 `shasum -a 256 -c SHA256SUMS.txt`。完整包的 `README.txt` 附有源码提交地址，`LICENSE` 是项目的 MIT 许可证，`MoonBit-Core-LICENSE` 与 `MoonBit-Core-NOTICE` 来自编译时所用的 MoonBit Core。
