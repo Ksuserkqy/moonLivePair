@@ -49,9 +49,10 @@
     <p class="note">支持 JPG、JPEG、HEIC 和 MOV。浏览器无法排除硬链接或确认目录快照，请用命令行复核独立副本。</p>
   </section>
   <p role="alert" id="error" hidden></p>
-  <section id="loading" aria-live="polite">
-    <h1>正在核验配对文件</h1>
+  <section id="loading">
+    <h1 id="step" aria-live="polite">正在核验配对文件</h1>
     <progress aria-label="读取进度"></progress><p id="phase">准备本地核验模块…</p>
+    <p id="block-phase" hidden></p>
     <button id="cancel" hidden>取消核验</button>
     <noscript>请启用 JavaScript 后重新打开离线文件。</noscript>
   </section>

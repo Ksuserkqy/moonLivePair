@@ -39,6 +39,20 @@ extern "js" fn progress(done : Int32, total : Int32) -> Unit =
   #| (done,total) => self.postMessage({type:"progress",done,total})
 
 ///|
+extern "js" fn clock_ms() -> Double =
+  #| () => performance.now()
+
+///|
+/// Do not forward paths or identifiers, even when a named report was requested.
+extern "js" fn comparing(
+  source : Int32,
+  copy : Int32,
+  matched : Int32,
+  size : Int32,
+) -> Unit =
+  #| (source,copy,matched,size) => self.postMessage({type:"comparing",source,copy,matched,size})
+
+///|
 extern "js" fn listen(
   scan : (FixedArray[Input], FixedArray[Input], Bool) -> String,
   simulate : (FixedArray[String]) -> String,

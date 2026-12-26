@@ -210,6 +210,64 @@ async function largeChecklist(page) {
   } finally { temporary.remove(); }
 }
 
+// Stop while the Worker is comparing a long candidate. Observe the updated
+// DOM in the same turn so this also works on very fast or cached disks.
+async function interruptedScan(page) {
+  const temporary = fs.mkdtempDisposableSync(path.join(tmpdir(),'livepair-cancel-'));
+  try {
+    const folders = ['source','backup'].map(s => path.join(temporary.path,s));
+    const size = 8 * 1024 * 1024;
+    for (const [side,folder] of folders.entries()) {
+      fs.mkdirSync(folder);
+      fs.copyFileSync('fixtures/original/IMG_001.JPG',path.join(folder,'private-photo.jpg'));
+      const fd = fs.openSync(path.join(folder,'private-video.mov'),'wx');
+      try {
+        fs.writeSync(fd,fs.readFileSync('fixtures/original/IMG_001.MOV'));
+        fs.writeSync(fd,Buffer.from([0,0,0,0,102,114,101,101]));
+        fs.writeSync(fd,Buffer.from([side]),0,1,size-1);
+      } finally { fs.closeSync(fd); }
+    }
+    async function selectFiles() {
+      await page.setInputFiles('#input-a',folders[0]);
+      await page.setInputFiles('#input-b',folders[1]);
+    }
+    await page.click('#local');
+    await selectFiles();
+    await page.check('#names');
+    await page.evaluate(() => {
+      const bar = document.querySelector('progress'), note = document.querySelector('#block-phase');
+      const observer = new MutationObserver(() => {
+        if (note.hidden || document.querySelector('#loading').hidden || !bar.value) return;
+        window.scanMeter = {text:document.querySelector('#loading').textContent,
+          label:bar.getAttribute('aria-label'),value:bar.value};
+        observer.disconnect();
+        document.querySelector('#cancel').click();
+      });
+      observer.observe(note,{childList:true});
+    });
+    await page.click('#start');
+    await page.waitForFunction(() => window.scanMeter);
+    const meter = await page.evaluate(() => window.scanMeter);
+    assert.match(meter.text,/核对原始字节.*O2.*B2.*8\.00 MiB/s);
+    assert.doesNotMatch(meter.text,/private-/);
+    assert.match(meter.label,/当前候选/);
+    assert.ok(meter.value>0 && meter.value<1);
+    assert.ok(await page.isVisible('#setup'));
+    assert.ok(await page.isDisabled('#start'));
+    assert.ok(await page.isHidden('#result'));
+    assert.ok(!await page.isChecked('#names'));
+    await selectFiles();
+    await page.click('#start');
+    const result = await exported(page);
+    assert.deepEqual(result.audit,cli(...folders).audit);
+    assert.equal(result.audit.files[1].status,'bytes_changed');
+    assert.equal(result.redacted,true);
+    assert.doesNotMatch(JSON.stringify(result),/private-/);
+    await page.click('#demo');
+    await page.waitForSelector('#impact .issues');
+  } finally { temporary.remove(); }
+}
+
 async function run() {
   const useShell = process.env.LIVEPAIR_BROWSER === 'chromium';
   const browser = await chromium.launch(useShell ? {headless:true} : {channel:'chrome',headless:true});
@@ -285,6 +343,7 @@ async function run() {
     await page.waitForSelector('#impact .issues');
     await mixedDirectory(page);
     await largeChecklist(page);
+    await interruptedScan(page);
     assert.deepEqual(errors,[]);
     assert.deepEqual(network,[]);
     console.log('Offline browser passed: CLI parity, plans, filters, privacy, directory inputs, exports and 6 widths.');
