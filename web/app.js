@@ -134,20 +134,39 @@ function run(original,backup,trial = null) {
   stop();
   simulation = trial;
   show('loading');
+  $('#step').textContent = '读取配对字段';
   $('#phase').textContent = '正在读取配对字段…';
-  $('progress').removeAttribute('value');
+  $('#block-phase').hidden = true;
+  const sourceCount = original.length;
+  const bar = $('progress');
+  bar.setAttribute('aria-label','配对字段读取进度');
+  bar.removeAttribute('value');
   $('#cancel').hidden = demo;
   const onError = () => fail('无法完成本地核验。请重新选择稳定、可读取的目录，或使用命令行。');
   try {
     worker = new Worker(workerURL);
-    worker.onerror = onError;
+    worker.onerror = event => { if (event.target === worker) onError(); };
+    worker.onmessageerror = worker.onerror;
     worker.onmessage = event => {
       if (event.target !== worker) return;
       const data = event.data;
       if (data.type === 'progress') {
-        $('progress').value = data.done / data.total;
-        $('#phase').textContent = data.done === data.total ? '正在分块核对原始字节…' :
-          '已读取 ' + data.done + ' / ' + data.total + ' 个文件';
+        if (data.done === data.total) {
+          $('#step').textContent = '核对原始字节';
+          $('#phase').textContent = '正在整理候选文件…';
+          bar.setAttribute('aria-label','当前候选的字节核对进度');
+          bar.removeAttribute('value');
+        } else {
+          bar.value = data.done / data.total;
+          $('#phase').textContent = '已检查 ' + data.done + ' / ' + data.total + ' 个文件的配对字段';
+        }
+      } else if (data.type === 'comparing') {
+        const unit = data.size >= 1048576 ? 'MiB' : '字节';
+        const format = n => unit === 'MiB' ? (n/1048576).toFixed(2) : n.toLocaleString('zh-CN');
+        bar.value = data.matched / data.size;
+        $('#phase').textContent = '原件 O'+data.source+'（共 '+sourceCount+' 个） · 备份 B'+data.copy;
+        $('#block-phase').textContent = '当前候选已核对 '+format(data.matched)+' / '+format(data.size)+' '+unit;
+        $('#block-phase').hidden = false;
       } else if (data.type === 'report') {
         audit = data.audit;
         presentReport();
