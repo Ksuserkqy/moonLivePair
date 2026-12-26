@@ -246,7 +246,6 @@ fn run(args : ArrayView[String]) -> Int32 {
   let demo = paths.is_empty()
   if demo {
     paths.append(["fixtures/original", "fixtures/backup"])
-    names = true
   }
   guard paths.length() == 2 else {
     diagnostic("请同时提供原始目录与备份目录。")
@@ -261,6 +260,15 @@ fn run(args : ArrayView[String]) -> Int32 {
   }
   let left = trees[0]
   let right = trees[1]
+  if demo {
+    guard public_demo_labels(left, right) else {
+      diagnostic(
+        "媒体清单与公开样例不符。请在仓库根目录运行，或显式传入两个目录进行匿名核验。",
+      )
+      return 2
+    }
+    names = true
+  }
   let audit = verify_trees(left, right, names)
   guard left.stable() && right.stable() else {
     diagnostic(

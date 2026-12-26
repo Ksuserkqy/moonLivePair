@@ -1,4 +1,25 @@
 ///|
+/// The no-argument demo can be run from an arbitrary working directory.
+/// A directory called "fixtures" alone is never consent to show its names.
+/// This allowlist controls display only, never metadata matching.
+fn public_demo_labels(left : Tree, right : Tree) -> Bool {
+  let originals = [
+    "IMG_001.JPG", "IMG_001.MOV", "IMG_002.JPG", "IMG_002.MOV", "IMG_003.JPG", "IMG_003.MOV",
+  ]
+  let backups = [
+    "IMG_001.JPG", "IMG_001.MOV", "IMG_002.JPG", "IMG_003.JPG", "IMG_003.MOV", "renamed.MOV",
+  ]
+  for (tree, labels) in [(left, originals), (right, backups)] {
+    let files = tree.entries()
+    guard files.length() == labels.length() else { return false }
+    for i, entry in files {
+      guard entry.name() == labels[i] else { return false }
+    }
+  }
+  true
+}
+
+///|
 /// Parse metadata using short-lived handles. Replace names before they
 /// reach the report unless the user explicitly requests relative labels.
 fn inspect_tree(

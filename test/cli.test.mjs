@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import test from 'node:test';
 
 const cli = '_build/js/release/build/livepair.js';
@@ -53,7 +53,39 @@ test('demo JSON agrees with each expected candidate, exact copy and group', () =
   );
 });
 
-test('a perfect pair count still flags unsupported and single-role originals', t => {
+test('implicit demo refuses to print unexpected media labels from the working directory', t => {
+  const temp = fs.mkdtempDisposableSync(join(tmpdir(),'livepair-implicit-'));
+  t.after(() => temp.remove());
+  const dirs = ['original','backup'].map(name => join(temp.path,'fixtures',name));
+  for (const dir of dirs) fs.mkdirSync(dir,{recursive:true});
+  // The same file counts as the public demo do not suffice. Check both
+  // sides independently and make sure explicit directories remain usable.
+  const copyNames = [...new Set(expected.files.flatMap(row => row.id_role_candidates))].sort();
+  const names = [expected.files.map(row => row.source),copyNames];
+  for (const [i,dir] of dirs.entries()) {
+    for (const label of names[i]) fs.writeFileSync(join(dir,label),'');
+  }
+  for (const [i,dir] of dirs.entries()) {
+    const known = join(dir,names[i][0]);
+    const unexpected = join(dir,'outside-public-list.jpg');
+    fs.renameSync(known,unexpected);
+    for (const flags of [[],['--json'],['--show-names']]) {
+      const child = spawnSync(process.execPath,[resolve(cli),...flags],{
+        encoding:'utf8',cwd:temp.path,timeout:15000,
+      });
+      assert.equal(child.status,2);
+      assert.equal(child.stdout,'');
+      assert.match(child.stderr,/媒体清单与公开样例不符/);
+      assert.doesNotMatch(child.stderr,/outside-public-list|livepair-implicit-/);
+    }
+    const explicit = run(['--json',...dirs]);
+    assert.doesNotMatch(explicit.stdout,/outside-public-list|livepair-implicit-/);
+    assert.equal(JSON.parse(explicit.stdout).redacted,true);
+    fs.renameSync(unexpected,known);
+  }
+});
+
+test('a perfect pair count still flags damaged and single-role originals', t => {
   const paths = folders(t);
   for (const dir of paths) {
     fs.writeFileSync(join(dir,'a.jpg'),jpg);
