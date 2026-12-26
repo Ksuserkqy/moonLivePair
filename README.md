@@ -102,7 +102,7 @@ moon run . -- --preview O1,B6
 
 | 扩展名 | 元数据入口 |
 | --- | --- |
-| JPG、JPEG | JPEG APP1 Exif → TIFF IFD0 → Exif IFD → Apple MakerNote 17 |
+| JPG、JPEG | JPEG APP1 Exif → TIFF IFD0 → Exif IFD → Apple MakerNote 17。另核对帧头与首个扫描头的分量及采样参数 |
 | HEIC | heic / heix 主品牌 → 主图关联的 Exif 项 → TIFF → 同一 MakerNote。网格主图另查每块引用和存放范围 |
 | MOV | QuickTime qt 主品牌 → moov 下的 meta 或 udta/meta → mdta keys、ilst 和 data。另核对本地视频轨采样表和媒体区间 |
 

@@ -148,6 +148,11 @@ test "header identity alone cannot stand in for the media role" {
   // Change SOF to a comment, or remove its dimensions while retaining Exif.
   assert_eq(asset_id("x.jpg", patch(jpg, 227, b"\xfe")), None)
   assert_eq(asset_id("x.jpg", patch(jpg, 231, b"\x00\x00")), None)
+  // A lossless or repeated frame must not be hidden by the valid one.
+  for marker in [b"\xc0", b"\xc3", b"\xcf"] {
+    let extra = jpg[:227].to_owned() + marker + jpg[228:245].to_owned()
+    assert_eq(asset_id("x.jpg", extra + jpg[226:].to_owned()), None)
+  }
   let mov = read_bytes("fixtures/formats/avfoundation.MOV")
   assert_eq(asset_id("x.mov", patch(mov, 6793, b"soun")), None)
   let heic = read_bytes("fixtures/formats/synthetic.heic")

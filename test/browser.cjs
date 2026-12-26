@@ -456,8 +456,8 @@ async function interruptedScan(page) {
   } finally { temporary.remove(); }
 }
 
-async function gridEvidence(page) {
-  const tmp = fs.mkdtempDisposableSync(path.join(tmpdir(),'livepair-tiled-'));
+async function stillEvidence(page) {
+  const tmp = fs.mkdtempDisposableSync(path.join(tmpdir(),'livepair-still-'));
   try {
     const info = JSON.parse(fs.readFileSync('fixtures/expected.json')).format_cases.find(x => x.rows);
     const grid = fs.readFileSync(path.join('fixtures',info.path));
@@ -465,13 +465,20 @@ async function gridEvidence(page) {
     assert.ok(references>0);
     assert.equal(grid.readUInt16BE(references+6),info.rows*info.columns);
     assert.ok(grid.includes(info.id));
-    for (const valid of [true,false]) {
-      const bytes = Buffer.from(grid);
-      if (!valid) bytes.writeUInt16BE(42,references+8);
-      const dirs = ['original','backup'].map(side => path.join(tmp.path,side+'-'+valid));
+    const brokenGrid = Buffer.from(grid);
+    brokenGrid.writeUInt16BE(42,references+8);
+    const jpg = fs.readFileSync('fixtures/original/IMG_001.JPG');
+    assert.equal(jpg.readUInt16BE(821),0xffda);
+    const brokenScan = Buffer.from(jpg);
+    brokenScan[826] = 4;
+    for (const [ext,bytes,valid] of [
+      ['heic',grid,true],['heic',brokenGrid,false],
+      ['jpg',jpg,true],['jpg',brokenScan,false],
+    ]) {
+      const dirs = ['original','backup'].map(side => path.join(tmp.path,side+'-'+ext+'-'+valid));
       for (const dir of dirs) {
         fs.mkdirSync(dir);
-        fs.writeFileSync(path.join(dir,'image.heic'),bytes);
+        fs.writeFileSync(path.join(dir,'image.'+ext),bytes);
         fs.copyFileSync('fixtures/formats/avfoundation.MOV',path.join(dir,'movie.mov'));
       }
       await page.click('#local');
@@ -620,7 +627,7 @@ async function run() {
     await backupOnlyGroups(page);
     await localPaths(page);
     await interruptedScan(page);
-    await gridEvidence(page);
+    await stillEvidence(page);
     if (kit) await inspectKit(page,kit);
     assert.deepEqual(errors,[]);
     assert.deepEqual(network,[]);
