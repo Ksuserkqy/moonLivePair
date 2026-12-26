@@ -18,4 +18,5 @@ moon build --release
 node --test test/cli.test.mjs
 node scripts/benchmark.mjs --smoke
 node --check web/app.js
+node --check scripts/record-demo.cjs
 node scripts/build-web.mjs
