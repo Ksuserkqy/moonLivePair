@@ -13,6 +13,7 @@ let simulation = null;
 let localLabels = null;
 let skipped = 0, named = false, ready = false;
 let groups = [], chosen = new Set(), backupCodes = new Map();
+let extras = [], visibleExtras = [], extraPage = 0;
 const inputs = ['a','b'];
 
 function element(tag, className, text) {
@@ -44,11 +45,14 @@ function stop() {
   localLabels = null;
   simulation = null;
   groups = [];
+  extras = visibleExtras = [];
+  extraPage = 0;
+  $('#extra').open = false;
   chosen.clear();
   backupCodes.clear();
   if ($('#list-dialog').open) $('#list-dialog').close();
   $('#tasks').replaceChildren();
-  for (const id of ['#rows','#extra div','#impact']) $(id).replaceChildren();
+  for (const id of ['#rows','#extra-rows','#impact']) $(id).replaceChildren();
   $('#query').value = '';
   $('#filter').value = 'all';
   page = 0;
@@ -269,20 +273,53 @@ function groupView(g) {
   }
   return box;
 }
-function renderGroups() {
+// A backup directory may contain many thousands of unrelated files. Build
+// controls for one page only, and only after the user opens this section.
+function renderExtraRows() {
+  const area = $('#extra-rows');
+  area.replaceChildren();
+  if (!$('#extra').open) return;
+  const start = extraPage * PAGE_SIZE;
+  for (const {name,status} of visibleExtras.slice(start,start+PAGE_SIZE)) {
+    const label = selectable(backupCodes.get(name),name,null);
+    label.append(element('span','warn',status ? states[status][0] : '未参与比较'));
+    area.append(label);
+  }
+  area.scrollTop = 0;
+  $('#extra-pages').hidden = visibleExtras.length <= PAGE_SIZE;
+  $('#extra-page').textContent = (extraPage+1)+' / '+Math.ceil(visibleExtras.length/PAGE_SIZE);
+  $('#extra-prev').disabled = !extraPage;
+  $('#extra-next').disabled = start+PAGE_SIZE >= visibleExtras.length;
+}
+function renderGroups(extraTarget) {
   const mode = $('#filter').value;
   const q = $('#query').value.trim().toLowerCase();
-  const visible = groups.filter(g => {
+  const byCode = /^[ob][1-9]\d*$/.test(q);
+  const matches = (code,label) => byCode ? code.toLowerCase() === q :
+    code.toLowerCase().includes(q) || label.toLowerCase().includes(q);
+  const matchCopy = name => matches(backupCodes.get(name),name);
+  const visible = mode === 'extra' ? [] : groups.filter(g => {
     if (mode === 'complete' && !g.complete || mode === 'incomplete' && g.complete ||
         mode === 'review' && !g.review || mode === 'unpaired' && !g.unpaired) return false;
-    const matches = x => x.toLowerCase().includes(q);
-    const matchCopy = name => matches(name) || matches(backupCodes.get(name));
-    return !q || g.rows.some(r => matches(r.source) || matches(r.code) || r.id_role_candidates.some(matchCopy)) ||
+    return !q || g.rows.some(r => matches(r.code,r.source) || r.id_role_candidates.some(matchCopy)) ||
       g.clues.some(c => c.backups.some(matchCopy));
   });
+  visibleExtras = mode !== 'all' && mode !== 'extra' ? [] :
+    q ? extras.filter(x => matchCopy(x.name)) : extras;
+  const extra = $('#extra');
+  extra.hidden = !visibleExtras.length;
+  $('#extra summary').textContent = '未列为候选的备份文件 · '+visibleExtras.length;
+  if (extra.hidden) extra.open = false;
+  else if (q || mode === 'extra' || extraTarget) extra.open = true;
+  if (extraTarget) {
+    const index = visibleExtras.findIndex(x => backupCodes.get(x.name) === extraTarget);
+    extraPage = Math.floor(Math.max(0,index)/PAGE_SIZE);
+  }
+  renderExtraRows();
   const start = page * PAGE_SIZE;
   $('#rows').replaceChildren(...visible.slice(start,start+PAGE_SIZE).map(groupView));
-  if (!visible.length) $('#rows').append(element('p','no-data','没有符合条件的结果。请调整筛选条件。'));
+  $('.columns').hidden = !visible.length;
+  if (!visible.length && !visibleExtras.length) $('#rows').append(element('p','no-data','没有符合条件的结果。请调整筛选条件。'));
   $('.pages').hidden = visible.length <= PAGE_SIZE;
   $('#page').textContent = (page+1)+' / '+Math.ceil(visible.length/PAGE_SIZE);
   $('#prev').disabled = !page;
@@ -330,16 +367,9 @@ function presentReport() {
     group.rows.push({...row,code:'O'+(i+1)});
     row.id_role_candidates.forEach(name => used.add(name));
   });
-  const extra = audit.backup_labels.filter(name => !used.has(name));
-  $('#extra').hidden = !extra.length;
-  $('#extra').open = false;
-  $('#extra summary').textContent = '未列为候选的备份文件 · '+extra.length;
   const unresolved = new Map(audit.unresolved_backup.map(x => [x.name,x.status]));
-  for (const name of extra) {
-    const label = selectable(backupCodes.get(name),name,null);
-    label.append(element('span','warn',unresolved.has(name) ? states[unresolved.get(name)][0] : '未参与比较'));
-    $('#extra div').append(label);
-  }
+  extras = audit.backup_labels.filter(name => !used.has(name)).map(name => ({name,status:unresolved.get(name)}));
+  $('#filter option[value=extra]').hidden = !extras.length;
   chosen = new Set(demo ? originalTokens() : []);
   renderGroups();
   simulate();
@@ -437,11 +467,17 @@ $('#result').addEventListener('change',event => {
   else chosen.delete(box.value);
   simulate();
 });
-$('#filter').onchange = $('#query').oninput = () => { page = 0; renderGroups(); };
+$('#filter').onchange = $('#query').oninput = () => { page = extraPage = 0; renderGroups(); };
+$('#extra').ontoggle = () => {
+  // A synchronous checklist jump may have already focused the target.
+  if (!$('#extra').open || !$('#extra-rows').childElementCount) renderExtraRows();
+};
+$('#extra-prev').onclick = () => { extraPage--; renderExtraRows(); };
+$('#extra-next').onclick = () => { extraPage++; renderExtraRows(); };
 $('#unpaired').onclick = () => {
   $('#query').value = '';
   $('#filter').value = 'unpaired';
-  page = 0;
+  page = extraPage = 0;
   renderGroups();
   $('#filter').focus();
 };

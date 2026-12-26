@@ -92,10 +92,11 @@ select { padding:7px 9px; font-weight:480; font-size:.83rem; min-height:35px }
 .candidates { min-width:0 }
 .empty,.no-data { color:var(--muted); font-size:.875rem; padding-block:7px }
 .no-data { padding-block:42px; text-align:center }
-.pages { justify-content:center; gap:16px; padding-block:15px; color:var(--muted); font-size:.875rem }
+.pages,#extra-pages { display:flex; align-items:center; justify-content:center; gap:16px; padding-block:15px; color:var(--muted); font-size:.875rem }
 #extra { padding-block:14px; border-top:1px solid var(--line) }
 summary { font-weight:580; font-size:.9rem }
-#extra div { padding-top:10px; max-height:350px; overflow:auto }
+#extra-rows { padding-top:10px; max-height:350px; overflow:auto }
+#extra-rows .warn { margin-left:auto; flex:none }
 #plan { padding:22px; position:sticky; top:16px; max-height:calc(100vh - 32px); overflow:auto }
 .plan-top h2 .icon { color:var(--brand); width:22px; height:22px }
 #clear { border:0; padding:5px 3px; color:var(--brand); min-height:32px; font-size:.83rem }

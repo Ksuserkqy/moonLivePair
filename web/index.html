@@ -81,12 +81,21 @@
             <option value="unpaired" hidden>未成对原件</option>
             <option value="complete">字节完整</option>
             <option value="review">需要复核</option>
+            <option value="extra" hidden>其他备份</option>
           </select>
         </div>
         <div class="columns"><span>原始文件</span><span>字节核验</span><span>备份候选</span></div>
         <div id="rows"></div>
         <div class="pages" hidden><button id="prev">上一页</button><span id="page"></span><button id="next">下一页</button></div>
-        <details id="extra" hidden><summary></summary><div></div></details>
+        <details id="extra" hidden>
+          <summary></summary>
+          <div id="extra-rows"></div>
+          <div id="extra-pages" hidden>
+            <button id="extra-prev" aria-label="其他备份上一页">上一页</button>
+            <span id="extra-page" aria-live="polite"></span>
+            <button id="extra-next" aria-label="其他备份下一页">下一页</button>
+          </div>
+        </details>
       </section>
       <aside id="plan">
         <div class="plan-top"><h2><svg class="icon" aria-hidden="true"><use href="#preview-icon"/></svg>清理预演</h2><button id="clear">清空选择</button></div>
