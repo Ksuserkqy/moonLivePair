@@ -34,3 +34,15 @@ git status --short
 公开接口变化时请一起提交生成的 `.mbti`。安装 C 工具链后，还可运行 `moon test audit metadata report examples/memory --target native --deny-warn`。另有可选的[浏览器回归](docs/offline.md#开发和验证)、[系统框架核对](metadata/README.md#与-apple-框架交叉核对)和[性能基准](docs/benchmarks.md)。
 
 每个 PR 聚焦一个可验证的变化，附上复现条件、修改后的预期、测试结果和仍然存在的限制。说明引用的资料和许可证。使用 AI 协助时，请能解释关键判断及验证方法。
+
+## 测试范围
+
+| 场景 | 如何复现 | 主要判断 |
+| --- | --- | --- |
+| 解析与短读 | `moon test metadata examples/memory --target wasm-gc` | 对 JPG、单图与网格 HEIC、MOV 逐个中断读取，区分缺少标识、歧义、损坏与读取失败 |
+| 配对与清理预演 | `moon test audit` | 枚举原件与候选的 1,024 种组合，检查末字节差异、重复角色、硬链接及丢失最后一份副本 |
+| 报告 | `moon test report` | 核对九种状态的 JSON 值和文字说明，保留路径冲突并隐藏私有名称 |
+| 命令行 | `moon build --release` 后运行 `node --test test/cli.test.mjs` | 在临时目录验证退出码、文件身份、快照变化、只读预演及匿名化 |
+| 网页 | [离线浏览器测试](docs/offline.md#开发和验证) | 浏览器断网打开单文件，核对两套合成目录与 CLI 的一致性、导出和六种屏宽 |
+
+`node scripts/coverage.mjs` 使用 MoonBit 默认 JS 后端重新运行带插桩的测试，读取本地 Coveralls 格式的行计数，不上传源码或数据。每个核心包分别计算命中行数除以可计数行数，忽略未插桩的行。CI 在运行摘要中显示各包结果。行覆盖率无法证明所有分支、所有真实媒体布局或系统播放行为都已验证。

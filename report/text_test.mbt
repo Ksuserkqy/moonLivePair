@@ -4,6 +4,26 @@ fn medium(label : String, movie : Bool, id : String) -> @audit.File {
 }
 
 ///|
+test "each status has a distinct wire value and an explanation" {
+  let cases : Array[(@audit.Status, String, String)] = [
+    (Exact, "exact", "原始字节一致"),
+    (Missing, "missing", "未找到同标识、同角色的文件"),
+    (BytesChanged, "bytes_changed", "标识相同但内容已变"),
+    (NoIdentifier, "missing_identifier", "缺少配对标识"),
+    (Malformed, "malformed", "元数据结构异常"),
+    (Unsupported, "unsupported", "布局或大小暂不支持"),
+    (Ambiguous, "ambiguous", "标识或原件角色有歧义"),
+    (Unreadable, "unreadable", "读取失败，无法核验"),
+    (SameFile, "same_file", "指向同一文件，不计作副本"),
+  ]
+  for entry in cases {
+    let (status, wire, explanation) = entry
+    assert_eq(Json::Json(status).stringify(), Json::Json(wire).stringify())
+    assert_eq(@report.describe(status), explanation)
+  }
+}
+
+///|
 test "plain text neutralizes line breaks, terminal and bidi controls only" {
   let plain = "相册/过年 🎆.HEIC"
   assert_eq(@report.printable(plain), plain)

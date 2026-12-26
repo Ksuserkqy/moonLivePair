@@ -24,7 +24,7 @@
 
 ## 命令行快速体验
 
-安装 [MoonBit 工具链](https://www.moonbitlang.com/download/) 和 Node.js 24，在仓库根目录运行。默认使用 JavaScript 后端。
+安装 [MoonBit 稳定工具链](https://www.moonbitlang.com/download/) 和 Node.js 24，在仓库根目录运行。验收脚本要求 `moonc` 至少为 `1.0.0-rc1`，推荐 `1.0.0-rc3` 或更新的稳定版。默认使用 JavaScript 后端。
 
 ```sh
 moon run .
@@ -121,6 +121,8 @@ bash scripts/check.sh
 ```
 
 脚本运行格式与零警告检查、JS 与 Wasm GC 测试、合成演示、发布构建、命令行集成测试和小规模读取量回归，并生成离线 HTML、核对演示包内的两套目录。请安装 MoonBit 和 Node.js 24.x（集成测试使用 [24.4.0 起提供的临时目录接口](https://nodejs.org/docs/latest-v24.x/api/fs.html#fsmkdtempdisposablesyncprefix-options)）。本地验收无需联网或安装 npm 包。
+
+单独运行 `node scripts/coverage.mjs` 可查看三个 MoonBit 库包的行覆盖率。每次使用独立构建目录，逐包检查是否达到 95%，并核对源文件清单。CLI、浏览器、示例和测试文件不计入这个比例。对照[测试范围与复现方法](CONTRIBUTING.md#测试范围)查看各层的检查方式。
 
 [GitHub Actions](.github/workflows/verify.yml) 还会执行 Native 核心测试，检查公开接口，并用断网 Chromium 比对离线页面和命令行的报告。开发约定和其他可选检查见[贡献指南](CONTRIBUTING.md)。
 
