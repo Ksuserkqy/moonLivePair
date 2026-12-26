@@ -162,3 +162,51 @@ test "every subset of two source pairs and six backup variants matches an indepe
     }
   }
 }
+
+///|
+test "all nonempty plans for a pair and two duplicate photos agree with role counts" {
+  let original = [photo("x"), movie("x")]
+  let backup = [photo("x"), movie("x"), { ..photo("x"), name: "duplicate", }]
+  let report = verify(original, backup, (_, _) => Identical)
+  for mask in 1..<32 {
+    let selected = []
+    for i, token in ["O1", "O2", "B1", "B2", "B3"] {
+      if (mask & (1 << i)) != 0 {
+        selected.push(token)
+      }
+    }
+    let plan = preview(report, selected).unwrap()
+    let still_left = (mask & 21) != 21
+    let video_left = (mask & 10) != 10
+    let original_pair = (mask & 3) == 0
+    let backup_pair = (mask & 20) != 20 && (mask & 8) == 0
+    assert_eq(plan.lost_roles.is_empty(), still_left && video_left)
+    assert_eq(plan.remaining_original_pairs == 1, original_pair)
+    assert_eq(plan.remaining_backup_pairs == 1, backup_pair)
+    assert_eq(
+      !plan.split_groups.is_empty(),
+      still_left && video_left && !original_pair && !backup_pair,
+    )
+    assert_eq(plan.decision, if backup_pair { "review" } else { "block" })
+  }
+  // Multiple simulations on one report are independent.
+  assert_eq(report.complete_byte_identical_pairs, 1)
+  assert_eq(report.files[0].exact_copies, ["still", "duplicate"])
+}
+
+///|
+test "preview refuses partial token sets and never approves uncertain selections" {
+  let source = [photo("a"), movie("a"), photo("b")]
+  let report = verify(source, [photo("a"), movie("c")], (_, _) => Identical)
+  for bad in [[], ["O1", "O0"], ["B1", "B1"], ["O4"], ["B3"], ["still"]] {
+    assert_true(preview(report, bad) is None)
+  }
+  let plan = preview(report, ["B1"]).unwrap()
+  assert_eq(plan.lost_backup_roles, ["still"])
+  assert_eq(plan.lost_backup_groups, [])
+  assert_eq(plan.decision, "block")
+  let unknown = preview(report, ["O3", "B2"]).unwrap()
+  assert_eq(unknown.unverified_originals, ["still"])
+  assert_eq(unknown.unverified_backups, ["video"])
+  assert_eq(unknown.decision, "block")
+}

@@ -10,6 +10,8 @@ pub fn compare_ranges(Int32, (Int32, Int32) -> BytesView, (Int32, Int32) -> Byte
 
 pub fn identify(Int32, String, Int32, (Int32, Int32) -> BytesView) -> File
 
+pub fn preview(Report, Array[String]) -> Impact?
+
 pub fn verify(Array[File], Array[File], (File, File) -> Comparison) -> Report
 
 // Errors
@@ -53,9 +55,25 @@ pub(all) struct Group {
 }
 
 #derive(@json.ToJson)
+pub(all) struct Impact {
+  decision : String
+  selected_originals : Array[String]
+  selected_backups : Array[String]
+  remaining_original_pairs : Int32
+  remaining_backup_pairs : Int32
+  lost_roles : Array[String]
+  lost_backup_roles : Array[String]
+  split_groups : Array[Int32]
+  lost_backup_groups : Array[Int32]
+  unverified_originals : Array[String]
+  unverified_backups : Array[String]
+}
+
+#derive(@json.ToJson)
 pub(all) struct Report {
   original_files : Int32
   backup_files : Int32
+  backup_labels : Array[String]
   original_pairs : Int32
   complete_byte_identical_pairs : Int32
   review : Bool

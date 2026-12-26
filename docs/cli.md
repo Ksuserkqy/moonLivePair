@@ -45,6 +45,31 @@ moon run . -- --show-names -- fixtures/original fixtures/backup
 | `missing_identifier`、`malformed`、`unsupported` | 缺字段、结构异常或布局超出范围，请检查导出格式 |
 | `unreadable` | 读取失败或短读，检查权限和存储设备后重试 |
 
+## 只读清理预演
+
+```sh
+moon run . -- --preview originals --json
+moon run . -- --preview B1
+moon run . -- --preview B1,B3
+moon run . -- --preview O1,B6
+```
+
+用本次扫描排序后的 `O1`、`O2` 等表示 `audit.files` 中的原件，`B1`、`B2` 等表示 `audit.backup_labels` 中的备份。编号从 1 开始。输入目录变化会使编号变化，请在报告中核对实际选择。空、重复和越界编号使整个请求失败。参数是编号，不接受待删除的路径。`originals` 包含已扫描原始媒体，不包含跳过的文件。
+
+顶层 `preview` 在未预演时为 null。预演时只使用已核验的相同副本计算剩余覆盖情况，不再打开媒体文件。预演总需要人工复核，`--strict` 返回 1。应用不会写入或删除源文件。
+
+| `preview` 字段 | 含义 |
+| --- | --- |
+| `selected_originals`、`selected_backups` | 假设移除的两端文件 |
+| `remaining_original_pairs`、`remaining_backup_pairs` | 假设移除后两端各能独立凑齐的原件组数 |
+| `lost_roles` | 两端都将找不到已核验原始字节的原件 |
+| `lost_backup_roles`、`lost_backup_groups` | 不再有相同备份的原件、从完整变为不完整的备份组 |
+| `split_groups` | 两个角色仍存在，但只能跨目录凑齐的组 |
+| `unverified_originals`、`unverified_backups` | 所选文件没有可核验的唯一原始配对，或无法确认为相同副本 |
+| `decision` | 以上任一损失或不确定选择触发 `block`，其余为 `review`。两种结果均不授权删除 |
+
+在默认样例中，单独排除 B1 仍有 B3 可用。同时排除 B1 和 B3 会使第 1 组失去静态图备份。排除 O1 和 B6 会让这一组分散在两端。
+
 ## 一致性和边界
 
 先枚举目录并记录设备号、文件号、字节数、修改时间与状态变更时间。在同一轮扫描中，判断硬链接使用设备号和文件号。读取时使用只读句柄，对打开和关闭时的状态做核对，最后复查受支持文件和目录。如果期间检测到变化，整份结果作废。该机制不提供文件系统原子快照，建议在导出或同步结束后运行。两个不同文件也可能位于同一磁盘，工具无法判断存储设备是否独立。

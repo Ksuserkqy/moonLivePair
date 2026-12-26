@@ -37,6 +37,7 @@ function scan(paths, exit, setup) {
 test('demo JSON agrees with each expected candidate, exact copy and group', () => {
   const r = scan([], 1);
   assert.equal(r.schema_version, 1);
+  assert.equal(r.preview, null);
   assert.equal(r.demo, true);
   assert.equal(r.review, expected.review);
   assert.equal(r.audit.original_files, 6);
@@ -164,4 +165,29 @@ test('lost reads require review, changed snapshots suppress the entire report', 
   `);
   assert.equal(unstable.stdout,'');
   assert.match(unstable.stderr,/变化/);
+});
+
+test('preview explains last-copy loss, split roles and duplicate copies without writes', () => {
+  const demo = () => run(['--json']).stdout;
+  const before = demo();
+  const preview = spec => scan(['--preview', spec], 1).preview;
+  const all = preview('originals');
+  assert.equal(all.decision, expected.original_cleanup);
+  assert.deepEqual(all.lost_roles, ['IMG_002.JPG', 'IMG_003.MOV']);
+  assert.equal(all.remaining_original_pairs, 0);
+  assert.equal(all.remaining_backup_pairs, 1);
+  const split = preview('O1,B6');
+  assert.deepEqual(split.lost_roles, []);
+  assert.deepEqual(split.split_groups, [1]);
+  assert.deepEqual(split.lost_backup_groups, [1]);
+  assert.equal(preview('B1').decision, 'review');
+  assert.equal(preview('B1,B3').decision, 'block');
+  assert.equal(demo(), before);
+});
+
+test('preview rejects invalid tokens, including partially valid plans', () => {
+  for (const spec of ['', 'O1,B8', 'B2,B2', 'O1,', 'B0', '../file.jpg']) {
+    assert.equal(run(['--json','--preview',spec], 2).stdout, '');
+  }
+  assert.equal(run(['--preview'], 2).stdout, '');
 });

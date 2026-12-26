@@ -37,6 +37,17 @@ moon run . -- --json --strict private/original private/backup
 - `--json` 输出[机器可读报告](docs/cli.md)。`--strict` 让待复核结果返回退出码 1。输入无效或目录在核验时发生变化则返回 2，放弃整份报告。
 - 目录内的符号链接、其他格式和特殊文件只计数，不参与配对。指向原件的硬链接不算独立副本。单个文件上限为 2,147,483,647 字节。
 
+## 预演一次清理
+
+```sh
+moon run . -- --preview originals
+moon run . -- --preview O1,B6
+```
+
+第一条假设移除全部已扫描原件。演示中的 `IMG_002.JPG` 和 `IMG_003.MOV` 将失去最后一份已确认的原始字节。第二条模拟分别移除一张原图和一个备份视频。此时第 1 组的图和视频都还在，却分散在两个目录里，任一端都无法单独凑齐这一组。
+
+`O` 和 `B` 编号仅对应本次排序结果。预演只输出报告，没有执行清理的选项。即使没有发现损失，也应保留原件，人工复核。
+
 ## 配对方法
 
 [Apple 的配对说明](https://developer.apple.com/documentation/avfoundation/avcapturephotosettings/livephotomoviemetadata)介绍了静态图与视频共享的内容标识。程序分别读取 JPEG / HEIC 的 Apple MakerNote 和 MOV 的 QuickTime 元数据，用标识和文件角色查找候选，再逐字节核对内容。原始目录中同一标识只有一图一视频、且两者都有相同副本时，才计作一组完整备份。
