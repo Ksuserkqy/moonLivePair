@@ -45,6 +45,7 @@ test('demo JSON agrees with each expected candidate, exact copy and group', () =
   assert.equal(r.audit.original_pairs, expected.original_pairs);
   assert.deepEqual(r.audit.unpaired_originals, expected.unpaired_originals);
   assert.deepEqual(r.audit.recovery_clues, expected.recovery_clues);
+  assert.deepEqual(r.audit.backup_only_groups, expected.backup_only_groups);
   assert.deepEqual(r.audit.checklist,expected.checklist);
   assert.equal(r.audit.complete_byte_identical_pairs, expected.complete_byte_identical_pairs);
   assert.deepEqual(r.audit.groups, expected.groups);
@@ -82,6 +83,35 @@ test('a collision is scoped to the relative directory, including case variations
   assert.equal(result.audit.checklist.items.length,1);
   assert.deepEqual(result.audit.checklist.items[0].occupied_by,['B1']);
   assert.doesNotMatch(JSON.stringify(result),/album|STILL|film\.mov|01900000/i);
+});
+
+test('only the backup has another pair: strict flags it without claiming coverage', t => {
+  const paths = folders(t);
+  for (const dir of paths) {
+    fs.writeFileSync(join(dir,'a.jpg'),jpg);
+    fs.writeFileSync(join(dir,'b.mov'),mov);
+  }
+  fs.writeFileSync(join(paths[1],'private-film.mov'),fixture('original/IMG_002.MOV'));
+  fs.writeFileSync(join(paths[1],'private-photo.jpg'),fixture('original/IMG_002.JPG'));
+  const report = scan(paths,1);
+  assert.equal(report.review,true);
+  assert.equal(report.audit.groups[0].review,false);
+  assert.equal(report.audit.complete_byte_identical_pairs,1);
+  assert.equal(report.audit.original_pairs,1);
+  assert.deepEqual(report.audit.unrelated_backup,['B3','B4']);
+  assert.deepEqual(report.audit.backup_only_groups,[{photos:['B4'],movies:['B3']}]);
+  assert.equal(report.audit.checklist.items.length,0);
+  const text = run(paths).stdout;
+  assert.match(text,/仅备份端线索。没有原件参照，未核验字节/);
+  assert.match(text,/L1  静态图  B4\n +视频  B3/);
+  assert.match(run(['--checklist',...paths]).stdout,/1 组仅备份端线索/);
+  assert.doesNotMatch(text+JSON.stringify(report),/private-|01900000-/i);
+  const named = scan(['--show-names','--preview','B3,B4',...paths],1);
+  assert.deepEqual(named.audit.backup_only_groups,[
+    {photos:['private-photo.jpg'],movies:['private-film.mov']},
+  ]);
+  assert.deepEqual(named.preview.unverified_backups,['private-film.mov','private-photo.jpg']);
+  assert.equal(named.preview.decision,'block');
 });
 
 test('missing source movie stays a recovery clue even with two matching backup IDs', t => {

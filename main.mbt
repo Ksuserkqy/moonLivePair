@@ -116,6 +116,17 @@ fn print_report(report : @audit.Report) -> Unit {
       "另有 \{report.unrelated_backup.length()} 个备份文件的标识不在原始目录中。",
     )
   }
+  if !report.backup_only_groups.is_empty() {
+    println(
+      "其中有 \{report.backup_only_groups.length()} 组仅备份端线索。没有原件参照，未核验字节，请全部保留并复核。",
+    )
+    for i, lead in report.backup_only_groups {
+      println(
+        "  L\{i + 1}  静态图  \{lead.photos.map(copy_label).join("、")}",
+      )
+      println("      视频  \{lead.movies.map(copy_label).join("、")}")
+    }
+  }
   for item in report.unresolved_backup {
     println(
       "  备份待复核  \{copy_label(item.name)}  \{describe(item.status)}",
@@ -155,6 +166,11 @@ fn print_checklist(report : @audit.Report) -> Unit {
   for name in list.retry {
     println(
       "  请先重试  \{source_codes[name]}  读取失败，未计入补存总量。",
+    )
+  }
+  if !report.backup_only_groups.is_empty() {
+    println(
+      "另有 \{report.backup_only_groups.length()} 组仅备份端线索，未计入补存量。请保留并查看完整报告。",
     )
   }
   println(

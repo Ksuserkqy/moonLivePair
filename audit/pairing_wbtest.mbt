@@ -80,6 +80,56 @@ test "unknown metadata never matches even when both files look alike" {
 }
 
 ///|
+test "only the backup has both roles: keep variants without comparing or counting them" {
+  let source = [photo("known"), movie("known")]
+  let backup = [
+    movie("first"),
+    photo("single"),
+    photo("second"),
+    movie("second"),
+    photo("first"),
+    photo("first"),
+    photo("known"),
+    movie("known"),
+    { ..movie("single"), id: Err(NoIdentifier), },
+  ]
+  let mut comparisons = 0
+  let report = verify(
+    source,
+    backup,
+    (_, _) => {
+      comparisons += 1
+      Identical
+    },
+    redact=true,
+  )
+  assert_eq(comparisons, 2)
+  assert_eq(report.backup_only_groups.length(), 2)
+  assert_eq(report.backup_only_groups[0].movies, ["B1"])
+  assert_eq(report.backup_only_groups[0].photos, ["B5", "B6"])
+  assert_eq(report.backup_only_groups[1].movies, ["B4"])
+  assert_eq(report.backup_only_groups[1].photos, ["B3"])
+  assert_eq(report.unrelated_backup, ["B1", "B2", "B3", "B4", "B5", "B6"])
+  assert_eq(report.unresolved_backup[0].name, "B9")
+  assert_eq(report.original_pairs, 1)
+  assert_eq(report.complete_byte_identical_pairs, 1)
+  assert_eq(report.checklist.total_bytes, "0")
+  assert_true(report.review)
+  let plan = preview(report, ["B1", "B5"]).unwrap()
+  assert_eq(plan.unverified_backups, ["B1", "B5"])
+  assert_eq(plan.decision, "block")
+  assert_eq(plan.remaining_backup_pairs, 1)
+  // A one-to-many clue is a single group, never a list of pair products.
+  let many = Array::make(1000, photo("many"))
+  many.append(Array::make(1000, movie("many")))
+  let leads = verify([], many, (_, _) => Identical, redact=true)
+  assert_eq(leads.backup_only_groups.length(), 1)
+  assert_eq(leads.backup_only_groups[0].photos.length(), 1000)
+  assert_eq(leads.backup_only_groups[0].movies.length(), 1000)
+  assert_eq(leads.complete_byte_identical_pairs, 0)
+}
+
+///|
 test "one exact copy plus a second candidate is preserved but needs review" {
   let files = [photo("1"), movie("1")]
   let backup = [
@@ -198,6 +248,21 @@ test "every subset of two source pairs and six backup variants matches an indepe
         }
       })
       assert_eq(report.complete_byte_identical_pairs, expected)
+      let mut backup_only = 0
+      if (source_mask & 3) == 0 &&
+        (backup_mask & 17) != 0 &&
+        (backup_mask & 2) != 0 {
+        backup_only += 1
+      }
+      if (source_mask & 12) == 0 &&
+        (backup_mask & 4) != 0 &&
+        (backup_mask & 40) != 0 {
+        backup_only += 1
+      }
+      assert_eq(report.backup_only_groups.length(), backup_only)
+      if backup_only > 0 {
+        assert_true(report.review)
+      }
       let mut needs_copy = 0
       if (source_mask & 3) == 3 {
         if (backup_mask & 17) == 0 {

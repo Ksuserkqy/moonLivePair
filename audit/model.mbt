@@ -93,6 +93,15 @@ pub(all) struct RecoveryClue {
 }
 
 ///|
+/// Both roles exist in the backup, but no original has the identifier.
+/// Keep all variants together. Only an original can supply byte evidence.
+#derive(ToJson)
+pub(all) struct BackupOnlyGroup {
+  photos : Array[String]
+  movies : Array[String]
+}
+
+///|
 #derive(ToJson)
 pub(all) struct Report {
   original_files : Int32
@@ -107,5 +116,6 @@ pub(all) struct Report {
   recovery_clues : Array[RecoveryClue]
   unresolved_backup : Array[Unresolved]
   unrelated_backup : Array[String]
+  backup_only_groups : Array[BackupOnlyGroup]
   checklist : Checklist
 }

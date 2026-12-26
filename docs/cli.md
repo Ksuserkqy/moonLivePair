@@ -36,6 +36,7 @@ moon run . -- --show-names -- fixtures/original fixtures/backup
 | `files` | 每个原件的核验证据，见下表 |
 | `unresolved_backup` | 备份侧无法解析或读取的文件和原因 |
 | `unrelated_backup` | 标识不在原始端的备份文件，不能据此判断该文件是否多余 |
+| `backup_only_groups` | 从上面的文件中按标识找出图和视频同时存在的线索。每项含全部静态图标签 `photos` 和视频标签 `movies`，未与原件核对字节 |
 
 `files` 的每行记录原件标签 `source`、是否为视频 `movie`、组号 `group` 和状态 `status`。组号 0 表示不能确定所属组。原始同一角色有歧义时不任选一个原件进行比较。其余行的候选 `id_role_candidates` 按证据分为 `exact_copies`、`changed_copies`、`shared_files` 和 `unreadable`。编号只在当前快照内有效。
 
@@ -71,6 +72,12 @@ moon run . -- --json fixtures/original fixtures/backup
 ## 找回线索
 
 例如原始目录只剩一张照片，备份中有两段同标识的 MOV。两段视频会在同一条找回线索中出现，此时 `movie=true`、`original_count=0`。保留这些线索，另找原始导出核对。预演选中的线索都会列入 `unverified_backups`。每个支持扩展名的备份只会在原件候选、找回线索、无关备份、无法识别备份这四类中出现一次。
+
+### 仅备份端线索
+
+如果原始端找不到某个标识，备份端却有同标识的静态图与视频，报告会保留这组线索的全部版本。线索按首次遇到该标识的顺序排列。文本中的 L1 表示第一条线索，原件组号独立编号。预演仍使用 B 编号。
+
+例如同一个标识下有两张图和一段视频，只产生一条线索。没有原件参照，无法选定应当恢复的版本或核对字节。它们仍在 `unrelated_backup` 中，统计文件数时请勿重复累加。出现此类线索会使 `review=true`，严格模式返回 1。完整组数、原始组数和补存量均不变。预演移除任一成员时会阻止清理。
 
 ## 只读清理预演
 
