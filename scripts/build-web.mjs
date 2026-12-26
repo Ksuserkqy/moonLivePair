@@ -29,7 +29,7 @@ const core = join(process.env.MOON_HOME || join(homedir(),'.moon'),'lib','core')
 assets.licenses = [read('LICENSE'),'MoonBit Core',read(join(core,'LICENSE')),
   read(join(core,'NOTICE'))].join('\n\n');
 const css = read('web/style.css');
-const js = read('web/app.js');
+const js = [read('web/app.js'),read('web/checklist.js')].join('\n');
 const digest = text => 'sha256-' + createHash('sha256').update(text).digest('base64');
 const output = read('web/index.html')
   .replace('STYLE_HASH',digest(css)).replace('SCRIPT_HASH',digest(js))

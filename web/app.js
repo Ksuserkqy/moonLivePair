@@ -41,6 +41,8 @@ function stop() {
   groups = [];
   chosen.clear();
   backupCodes.clear();
+  if ($('#list-dialog').open) $('#list-dialog').close();
+  $('#tasks').replaceChildren();
   for (const id of ['#rows','#extra div','#impact']) $(id).replaceChildren();
   $('#query').value = '';
   $('#filter').value = 'all';
@@ -244,6 +246,7 @@ function renderGroups() {
 }
 function presentReport() {
   show('result');
+  $('#list-count').textContent = audit.checklist.items.length;
   $('#change').hidden = demo;
   $('#split').hidden = !demo;
   $('#query').hidden = demo;
@@ -362,10 +365,13 @@ function download() {
   if (!ready) return;
   const report = {schema_version:1,host:'browser',demo,redacted:!named,skipped_files:skipped,
     skipped_links:null,identity_checked:false,review:true,audit,preview:impact};
-  const url = URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));
+  saveReport(JSON.stringify(report,null,2),'application/json','json');
+}
+function saveReport(contents,type,suffix) {
+  const url = URL.createObjectURL(new Blob([contents],{type}));
   const link = element('a');
   link.href = url;
-  link.download = 'LivePair-' + (demo ? 'demo' : 'local') + '.json';
+  link.download = 'LivePair-' + (demo ? 'demo' : 'local') + '.' + suffix;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url),1000);
 }
@@ -403,6 +409,13 @@ $('#all').onclick = () => choose(originalTokens());
 $('#split').onclick = () => choose(['O1','B6']);
 $('#clear').onclick = () => choose([]);
 $('#export').onclick = download;
+$('#show-list').onclick = openChecklist;
+$('#close-list').onclick = () => $('#list-dialog').close();
+$('#list-dialog').onclose = () => {
+  if ($('#list-dialog').open) return;
+  $('#tasks').replaceChildren();
+  for (const id of ['#list-prev','#list-next','#export-list']) $(id).onclick = null;
+};
 $('#legal pre').textContent = assets.licenses;
 $('#guide').onclick = () => $('#manual').showModal();
 $('#dismiss').onclick = () => $('#manual').close();

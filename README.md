@@ -53,6 +53,8 @@ moon run . -- --json --strict private/original private/backup
 
 ## 哪些原件要补存
 
+在离线页点击“补备份清单”。点击组号回到原件，点击同路径备份编号可查看冲突文件属于哪组。清单能导出为 TXT，本地目录默认隐藏名称。
+
 ```sh
 moon run . -- --checklist
 moon run . -- --checklist private/original private/backup

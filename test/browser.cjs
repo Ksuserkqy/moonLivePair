@@ -21,6 +21,38 @@ async function exported(page) {
   return JSON.parse(fs.readFileSync(await download.path(),'utf8'));
 }
 
+async function checklistText(page) {
+  const waiting = page.waitForEvent('download');
+  await page.click('#export-list');
+  const download = await waiting;
+  assert.match(download.suggestedFilename(),/checklist\.txt$/);
+  return fs.readFileSync(await download.path(),'utf8');
+}
+
+async function checkListView(page) {
+  await page.selectOption('#filter','complete');
+  await page.click('#show-list');
+  assert.match(await page.textContent('#list-summary'),/2 个原件待补存，共 9,240 字节/);
+  assert.equal(await page.locator('.task').count(),2);
+  for (const w of [1440,390,320]) {
+    await noOverflow(page,w);
+    assert.ok(await page.locator('#list-dialog').evaluate(el => el.scrollWidth<=el.clientWidth));
+    if (w !== 320) await page.screenshot({path:'_build/checklist-'+w+'.png'});
+  }
+  const text = await checklistText(page);
+  assert.match(text,/O3 IMG_002.JPG/);
+  assert.match(text,/同路径已有 B3 IMG_002.JPG/);
+  assert.match(text,/同路径已有 B5 IMG_003.MOV/);
+  await page.click('.jump[data-code="O3"]');
+  assert.equal(await page.inputValue('#filter'),'all');
+  assert.equal(await page.locator(':focus').inputValue(),'O3');
+  assert.ok(await page.isChecked('input[value="O3"]'));
+  await page.click('#show-list');
+  await page.click('.jump[data-code="B3"]');
+  assert.equal(await page.locator(':focus').inputValue(),'B3');
+  assert.ok(!await page.isChecked('input[value="B3"]'));
+}
+
 async function noOverflow(page, width) {
   await page.setViewportSize({width,height:880});
   const actual = await page.evaluate(() => document.documentElement.scrollWidth);
@@ -53,6 +85,10 @@ async function mixedDirectory(page) {
     assert.equal(local.audit.unpaired_originals.length,25);
     assert.match(await page.textContent('#qualification'),/1 个备份文件无法识别/);
     assert.match(await page.textContent('#unpaired'),/25 个未成对原件/);
+    await page.click('#show-list');
+    assert.match(await page.textContent('#list-summary'),/暂无确定/);
+    assert.match(await page.textContent('#list-note'),/25 个未成对原件未计入/);
+    await page.keyboard.press('Escape');
     await noOverflow(page,320);
     await page.fill('#query','B4');
     assert.equal(await page.locator('.group').count(),1);
@@ -85,6 +121,51 @@ async function mixedDirectory(page) {
   } finally { temporary.remove(); }
 }
 
+async function largeChecklist(page) {
+  const temporary = fs.mkdtempDisposableSync(path.join(tmpdir(),'livepair-tasks-'));
+  try {
+    const original = path.join(temporary.path,'source'), backup = path.join(temporary.path,'backup');
+    fs.mkdirSync(original);
+    fs.mkdirSync(backup);
+    const uuid = JSON.parse(fs.readFileSync('fixtures/expected.json')).files[0].id;
+    for (let n=1;n<=25;n++) {
+      for (const ext of ['JPG','MOV']) {
+        const bytes = fs.readFileSync('fixtures/original/IMG_001.'+ext);
+        const base = String(n).padStart(2,'0')+'-长文件名'.repeat(14);
+        bytes.write(uuid.slice(0,24)+String(n).padStart(12,'0'),bytes.indexOf(uuid),'ascii');
+        fs.writeFileSync(path.join(original,base+'.'+ext),bytes);
+        if (n===1 && ext==='JPG') fs.writeFileSync(path.join(backup,base+'.'+ext),'');
+      }
+    }
+    await page.click('#local');
+    await page.setInputFiles('#input-a',original);
+    await page.setInputFiles('#input-b',backup);
+    await page.check('#names');
+    await page.click('#start');
+    await page.click('#show-list');
+    assert.equal(await page.textContent('#list-count'),'50');
+    assert.equal(await page.locator('.task').count(),6);
+    assert.match(await page.textContent('#list-note'),/相对路径/);
+    assert.ok(await page.locator('#list-dialog').evaluate(el => el.scrollWidth<=el.clientWidth));
+    await page.click('.jump[data-code="B1"]');
+    assert.equal(await page.locator(':focus').inputValue(),'B1');
+    assert.ok(await page.isVisible('#extra input'));
+    await page.click('#show-list');
+    for (let i=0;i<8;i++) await page.click('#list-next');
+    assert.equal(await page.textContent('#list-page'),'9 / 9');
+    assert.equal(await page.locator('.task').count(),2);
+    const text = await checklistText(page);
+    assert.match(text,/O1 01-长文件名/);
+    assert.match(text,/O50 25-长文件名/);
+    await page.click('.jump[data-code="O50"]');
+    assert.equal(await page.textContent('#page'),'2 / 2');
+    assert.equal(await page.locator(':focus').inputValue(),'O50');
+    await page.click('#demo');
+    await page.waitForSelector('#impact .issues');
+    assert.doesNotMatch(await page.textContent('body'),/长文件名/);
+  } finally { temporary.remove(); }
+}
+
 async function run() {
   const useShell = process.env.LIVEPAIR_BROWSER === 'chromium';
   const browser = await chromium.launch(useShell ? {headless:true} : {channel:'chrome',headless:true});
@@ -112,6 +193,7 @@ async function run() {
         await page.screenshot({clip:{x:0,y:0,width:w,height}, path:'_build/demo-'+w+'.png'});
       }
     }
+    await checkListView(page);
     await noOverflow(page,1280);
     await page.click('#split');
     assert.deepEqual((await exported(page)).preview,cli('--preview','O1,B6').preview);
@@ -139,6 +221,11 @@ async function run() {
     assert.equal(local.preview,null);
     assert.equal(local.redacted,true);
     assert.doesNotMatch(JSON.stringify(local),/IMG_|01900000|renamed/);
+    await page.click('#show-list');
+    const redacted = await checklistText(page);
+    assert.doesNotMatch(redacted,/IMG_|01900000|renamed/);
+    assert.match(redacted,/同路径已有 B3/);
+    await page.click('#close-list');
     await page.fill('#query','B6');
     assert.equal(await page.locator('.group').count(),1);
     await page.click('#change');
@@ -150,6 +237,7 @@ async function run() {
     await page.click('#demo');
     await page.waitForSelector('#impact .issues');
     await mixedDirectory(page);
+    await largeChecklist(page);
     assert.deepEqual(errors,[]);
     assert.deepEqual(network,[]);
     console.log('Offline browser passed: CLI parity, plans, filters, privacy, directory inputs, exports and 6 widths.');
