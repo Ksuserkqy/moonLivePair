@@ -41,3 +41,21 @@ NODE_PATH="$PWD/_build/browser-test/node_modules" node test/browser.cjs
 ```
 
 LivePair 使用 [MIT 许可证](../LICENSE)。离线文件的“使用说明”内包含 MoonBit Core 的 Apache-2.0 许可与 NOTICE。
+
+## 生成一分钟演示视频
+
+可选步骤。安装上文使用的 Playwright Core、桌面 Chrome、中文字体和带 libx264 的 FFmpeg 后，在仓库根目录运行。
+
+```sh
+NODE_PATH="$PWD/_build/browser-test/node_modules" node scripts/record-demo.cjs
+```
+
+[录制脚本](../scripts/record-demo.cjs) 重新构建 HTML，用断网 Chromium 内核的 Chrome 操作合成样例与两端的样例目录，读取真实页面截图、添加焦点框和中文字幕，输出 `_build/LivePair-demo.mp4`。视频为 1080p、24 帧/秒、60 秒、无音轨。脚本检查公开媒体清单及匿名导出的风险编号。请保持两个样例目录只包含原有合成文件。
+
+| 时间 | 操作和看点 |
+| --- | --- |
+| 0–20 秒 | 对照三组明细，辨别改名、同名替换和转码 |
+| 20–30 秒 | 观察全选原件的后果，再只排除 B1 |
+| 30–40 秒 | 同时排除 B1 和 B3，再尝试拆分第 1 组 |
+| 40–55 秒 | 选择本地样例目录，用匿名编号找回 O3 和 O6 |
+| 55–60 秒 | 回到样例，强调保留原件及播放验证的边界 |
