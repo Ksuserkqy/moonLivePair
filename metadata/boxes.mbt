@@ -67,3 +67,30 @@ fn container(file : Span, movie : Bool) -> Array[Box] raise MetadataError {
   }
   root
 }
+
+///|
+/// Walk sorted item extents and top-level boxes once. An extent must fit
+/// entirely within a single mdat body and cannot alias another item.
+fn check_media(
+  root : Array[Box],
+  media : Array[Span],
+) -> Unit raise MetadataError {
+  media.sort_by_key(item => item.base)
+  let mut index = 0
+  let mut last_end = 0
+  for item in media {
+    guard item.base >= last_end else { raise Malformed }
+    while index < root.length() &&
+          root[index].body.base + root[index].body.length <= item.base {
+      index += 1
+    }
+    guard index < root.length() else { raise Malformed }
+    let box = root[index]
+    last_end = item.base + item.length
+    guard box.kind == b"mdat" &&
+      item.base >= box.body.base &&
+      last_end <= box.body.base + box.body.length else {
+      raise Malformed
+    }
+  }
+}

@@ -105,12 +105,17 @@ test "QuickTime never reads keys from media data or a displaced box" {
     assert_eq(asset_id("x.mov", patch(mov, at, b"\xff\xff\xff\xff")), None)
   }
   let mut requested = 0
+  let mut touched_samples = false
   let id = @metadata.parse_ranges(Mov, mov.length(), (at, n) => {
+    if at < 6417 && at + n > 36 {
+      touched_samples = true
+    }
     requested += n
     mov[at:at + n]
   })
   assert_eq(id, "01900000-0000-4100-8000-000000000001")
   assert_true(requested < 512)
+  assert_false(touched_samples)
 }
 
 ///|

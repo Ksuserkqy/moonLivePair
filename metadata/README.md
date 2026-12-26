@@ -10,6 +10,7 @@
 - HEIC 支持主品牌 heic / heix，主图为 hvc1 或 grid。要求 pitm、iinf、iref 版本 0，infe 版本 2，唯一 Exif 项须通过 cdsc 指向主图。iloc 版本 0 / 1 支持 0、4 或 8 字节宽的字段。Exif、主图和图块都需要非空单段，彼此不得重叠。Exif 和图块位于 mdat 内，主图也可使用 idat。暂不处理外部引用或分段项目。
 - [网格主图](grid.mbt)只支持版本 0 和 16 或 32 位非零输出尺寸。检查行列数与主图 dimg 引用数量，每个引用必须对应唯一、无保护的 hvc1 项，并且能在 iloc 定位。重复引用、嵌套网格及其他布局都需复核。该检查验证图块范围，未解码 HEVC 位流或核对每块像素。
 - MOV 要求 qt 主品牌、非空 mdat、带 vide 处理器的轨道和唯一电影级 meta。支持带或不带版本字段的 meta。按 mdta 键表的一基索引查找 UTF-8 类型的 data。不会在视频载荷或轨道级标签中搜索标识。
+- [视频轨检查](chunks.mbt)要求非分片的本地视频。检查 stsd 帧尺寸及指向当前文件的 url 或 alis 数据引用。stsc 和 stts 的采样数要与 stsz 一致，支持固定或逐帧大小。用 stco 或 co64 的偏移计算每一块视频的范围，要求各块都在 mdat 内且互不重叠。单个文件最多检查 65,536 个视频块、1,048,576 个视频采样。分片、外部数据引用和超限布局需要复核。不会解码视频、检查音频采样或验证实况时间轨。
 - 偏移及文件大小上限为 2,147,483,647 字节。每层最多 4096 个 box，JPEG 最多检查 4096 个标记。解析器只检查定位所需结构，不保证整个文件符合格式标准。
 
 ## 可复现样本
@@ -39,6 +40,14 @@ node test/apple-check.mjs
 
 本机 macOS 27.3 的 AVFoundation 未把原样例 `moov/udta/meta` 中的标识作为 QuickTime 元数据返回。ffprobe 和 LivePair 可以读到该字段。AVFoundation 能读取重新导出后的 `moov/meta` 布局。这是配对字段与系统兼容性需要分别验证的一个实例，不代表设备拍摄或照片应用回放测试。
 
+## 视频损坏回归
+
+[内存测试](../examples/memory/main_wbtest.mbt)以合成的 Apple 导出视频为基础，在不改变配对标识、轨道类型和文件长度的情况下构造 19 个异常变体。例如把第二块的起点前移到第一块内，或后移一字节使它跨出媒体区间。即使原件与备份共享同一个异常，程序也不会认定这一组完整。
+
+[CLI 测试](../test/cli.test.mjs)另外重组采样表，覆盖 64 位偏移、固定大小和冲突偏移表。有效索引只能证明视频块的位置有对应字节，无法判断这些字节能否解码或进行实况播放。
+
 ## 参考
 
 实现为独立编写的 MoonBit 代码，未移植第三方库。设计参考 [Apple 实况配对说明](https://developer.apple.com/documentation/avfoundation/avcapturephotosettings/livephotomoviemetadata)、[QuickTime 文件格式](https://developer.apple.com/documentation/quicktime-file-format)、[美国国会图书馆 HEIF 说明](https://www.loc.gov/preservation/digital/formats/fdd/fdd000525.shtml) 和 [ExifTool 的 Apple 标签定义](https://github.com/exiftool/exiftool/blob/master/lib/Image/ExifTool/Apple.pm)。网格字段布局另对照了 [libheif 分块图像说明](https://github.com/strukturag/libheif/wiki/Reading-and-Writing-Tiled-Images)及其[网格描述符读取](https://github.com/strukturag/libheif/blob/master/libheif/image-items/grid.cc)。
+
+QuickTime 采样表参考 Apple 的[采样与块映射](https://developer.apple.com/documentation/quicktime-file-format/sample-to-chunk_atom)、[块偏移表](https://developer.apple.com/documentation/quicktime-file-format/chunk_offset_atom)、[采样时间表](https://developer.apple.com/documentation/quicktime-file-format/time-to-sample_atom)和[文件格式手册](https://developer.apple.com/standards/qtff-2001.pdf)的 Data Reference Atoms 一节。
