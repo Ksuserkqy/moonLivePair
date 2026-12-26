@@ -33,7 +33,7 @@ node scripts/build-web.mjs
 
 [Worker](../web/worker/) 通过 FileReaderSync 读取区间，调用同一套 [MoonBit 核验逻辑](../audit/pairing.mbt) 和 [预演逻辑](../audit/preview.mbt)。页面仅负责输入、交互和渲染。预演使用保存在 Worker 中的证据，无需重新读取文件。
 
-`bash scripts/check.sh` 检查核心、CLI 并构建 HTML。GitHub Actions 另用 Playwright Core 和 Chrome 在断网环境中打开单文件，逐项对比浏览器与 CLI 导出的证据。已安装 Chrome 时可选运行以下步骤复现浏览器测试，依赖仅供测试。
+`bash scripts/check.sh` 检查核心、CLI 并构建 HTML。GitHub Actions 另用 Playwright Core 和配套的 Chromium Headless Shell 在断网环境中打开单文件，逐项对比浏览器与 CLI 导出的证据。已安装 Chrome 时可选运行以下步骤复现浏览器测试，依赖仅供测试。
 
 ```sh
 npm install --prefix _build/browser-test --ignore-scripts --no-fund --no-audit playwright-core@1.62.1

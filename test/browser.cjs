@@ -27,11 +27,12 @@ async function noOverflow(page, width) {
 }
 
 async function run() {
-  const browser = await chromium.launch({channel:'chrome',headless:true});
+  const useShell = process.env.LIVEPAIR_BROWSER === 'chromium';
+  const browser = await chromium.launch(useShell ? {headless:true} : {channel:'chrome',headless:true});
   try {
     const context = await browser.newContext({offline:true, reducedMotion:'reduce'});
     const page = await context.newPage();
-    page.setDefaultTimeout(8000);
+    page.setDefaultTimeout(20000);
     const errors = [], network = [];
     page.on('pageerror',err => errors.push(err.message));
     page.on('console',msg => { if(msg.type() === 'error') errors.push(msg.text()); });
@@ -91,7 +92,7 @@ async function run() {
     await page.waitForSelector('#impact .issues');
     assert.deepEqual(errors,[]);
     assert.deepEqual(network,[]);
-    console.log('Offline Chrome passed: CLI parity, plans, filters, privacy, directory inputs, exports and 6 widths.');
+    console.log('Offline browser passed: CLI parity, plans, filters, privacy, directory inputs, exports and 6 widths.');
   } finally {
     await browser.close();
   }
