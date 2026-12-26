@@ -39,6 +39,30 @@ test "large, negative and extended sizes stay within the trusted span" {
   let large = memory(b"\x00\x00\x00\x01free\x00\x00\x00\x01\x00\x00\x00\x10")
   assert_true(rejected(() => boxes(large)))
   assert_true(rejected(() => boxes(memory(b"\x00\x00\x00\x00free"))))
+  let last = boxes(memory(b"\x00\x00\x00\x00mdatabc"), top=true)
+  assert_eq(last[0].body.length, 3)
+  let short_brand = memory(b"\x00\x00\x00\x0cftypheic\x00\x00\x00\x00mdatx")
+  assert_true(rejected(() => container(short_brand, false)))
+}
+
+///|
+test "HEIC base-only offsets must still fit and resolve relative to the file" {
+  let f = memory(Bytes::make(128, 0))
+  let entries = b"\x00\x01\x00\x00\x00\x00\x00\x20\x00\x01\x00\x00\x00\x10" +
+    b"\x00\x02\x00\x00\x00\x00\x00\x40\x00\x01\x00\x00\x00\x40"
+  let table = memory(b"\x00\x00\x00\x00\x04\x40\x00\x02" + entries)
+  let items = locate(f, table, 2, 1, None)
+  assert_eq(items.picture.base, 32)
+  assert_eq(items.exif.base, 64)
+  assert_true(rejected(() => locate(f.part(0, 127), table, 2, 1, None)))
+  for
+    header in [
+      b"\x00\x00\x00\x00\x00\x40\x00\x02", // length is absent
+       b"\x00\x00\x00\x00\x04\x44\x00\x02", // index size in version 0
+       b"\x00\x00\x00\x00\x04\x40\x10\x01", // item count exceeds limit
+    ] {
+    assert_true(rejected(() => locate(f, memory(header + entries), 2, 1, None)))
+  }
 }
 
 ///|

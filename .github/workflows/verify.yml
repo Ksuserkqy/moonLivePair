@@ -26,7 +26,7 @@ jobs:
           set -eo pipefail
           curl -fsSL --retry 3 https://cli.moonbitlang.com/install/unix.sh | bash
           echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
-      - name: Verify MoonBit, Wasm GC and Node CLI
+      - name: Check compiler, build release, test JS, Wasm GC and CLI, measure coverage
         id: checks
         run: bash scripts/check.sh
       - name: Verify portable packages and embedded media on Native

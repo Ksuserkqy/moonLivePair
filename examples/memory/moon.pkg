@@ -2,6 +2,10 @@ import {
   "Ksuserkqy/livepair/audit",
 }
 
+import {
+  "Ksuserkqy/livepair/metadata",
+} for "wbtest"
+
 pkgtype(kind: "executable")
 
 options(
