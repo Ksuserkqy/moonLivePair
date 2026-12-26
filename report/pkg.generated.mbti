@@ -1,0 +1,23 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "Ksuserkqy/livepair/report"
+
+import {
+  "Ksuserkqy/livepair/audit",
+}
+
+// Values
+pub fn checklist_text(@audit.Report, skipped_files? : Int32) -> String
+
+pub fn describe(@audit.Status) -> String
+
+pub fn numbered(String, String) -> String
+
+pub fn printable(String) -> String
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

@@ -59,6 +59,8 @@ moon run . -- --json fixtures/original fixtures/backup
 
 `--checklist` 让文本报告聚焦待补存项。CLI 和页面的 JSON 始终包含 `audit.checklist`。清单只反映实际扫描结果，与 `preview` 中的假设选择相互独立。
 
+CLI 文本和离线页导出的 TXT 共用 [MoonBit 清单正文](../report/README.mbt.md)。正文还逐项列出未成对原件、无法识别或读取的备份、仅备份端线索，以及跳过的其他文件数。它们不计入补存量。命令行会另列跳过的符号链接，浏览器会提示其文件身份检查限制。文件名中的换行、终端控制符和双向文本控制符以可见转义表示。
+
 | 字段 | 说明 |
 | --- | --- |
 | `items` | 按原件顺序列出的补存项，每个角色最多一项。只考虑唯一配对中的 `missing`、`bytes_changed` 和 `same_file` |

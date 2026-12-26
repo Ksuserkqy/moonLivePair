@@ -29,6 +29,19 @@ async function checklistText(page) {
   return fs.readFileSync(await download.path(),'utf8');
 }
 
+// Host-specific text surrounds the same MoonBit-generated checklist.
+function checkTextParity(text,...args) {
+  const reference = execFileSync(process.execPath,
+    ['_build/js/release/build/livepair.js','--checklist',...args], {encoding:'utf8'});
+  const start = 'LivePair · 只读补备份清单（当前扫描）';
+  const end = '\n编号仅适用于本次扫描。字节一致不能证明实况可播放。';
+  function commonBody(output) {
+    assert.ok(output.includes(start) && output.includes(end));
+    return output.slice(output.indexOf(start),output.lastIndexOf(end)+end.length);
+  }
+  assert.equal(commonBody(text),commonBody(reference));
+}
+
 async function checkListView(page) {
   await page.selectOption('#filter','complete');
   await page.click('#show-list');
@@ -41,9 +54,10 @@ async function checkListView(page) {
     if (w !== 320) await page.screenshot({path:'_build/checklist-'+w+'.png'});
   }
   const text = await checklistText(page);
+  checkTextParity(text);
   assert.match(text,/O3 IMG_002.JPG/);
-  assert.match(text,/同路径已有 B3 IMG_002.JPG/);
-  assert.match(text,/同路径已有 B5 IMG_003.MOV/);
+  assert.match(text,/同路径已有文件  B3 IMG_002.JPG/);
+  assert.match(text,/同路径已有文件  B5 IMG_003.MOV/);
   await page.click('.jump[data-code="O3"]');
   assert.equal(await page.inputValue('#filter'),'all');
   assert.equal(await page.locator(':focus').inputValue(),'O3');
@@ -134,6 +148,10 @@ async function mixedDirectory(page) {
     assert.match(await page.textContent('#list-summary'),/暂无确定/);
     assert.ok(await page.isHidden('#path-consent'));
     assert.match(await page.textContent('#list-note'),/25 个未成对原件未计入/);
+    const checklist = await checklistText(page);
+    checkTextParity(checklist,...folders);
+    assert.match(checklist,/未成对  O27/);
+    assert.match(checklist,/备份待复核  B5/);
     await page.keyboard.press('Escape');
     await noOverflow(page,320);
     await page.fill('#query','B4');
@@ -202,6 +220,7 @@ async function largeChecklist(page) {
     assert.equal(await page.textContent('#list-page'),'9 / 9');
     assert.equal(await page.locator('.task').count(),2);
     const text = await checklistText(page);
+    checkTextParity(text,'--show-names',original,backup);
     assert.match(text,/O1 01-长文件名/);
     assert.match(text,/O50 25-长文件名/);
     await page.click('.jump[data-code="O50"]');
@@ -331,7 +350,10 @@ async function backupOnlyGroups(page) {
     assert.deepEqual(plan.unverified_backups,['B2','B5']);
     assert.equal(plan.remaining_backup_pairs,1);
     await page.click('#show-list');
-    assert.match(await checklistText(page),/2 组仅备份端线索未计入/);
+    const list = await checklistText(page);
+    assert.match(list,/2 组仅备份端线索未计入/);
+    assert.match(list,/L1  静态图  B3  视频  B1、B5/);
+    checkTextParity(list,...folders);
     await page.keyboard.press('Escape');
     assert.doesNotMatch(await page.textContent('#result'),/lead-|IMG_00|01900000/);
     await page.click('#demo');
@@ -350,6 +372,7 @@ async function localPaths(page) {
     fs.copyFileSync('fixtures/original/IMG_001.JPG',path.join(folders[0],nested,file+'.JPG'));
     fs.copyFileSync('fixtures/original/IMG_001.MOV',path.join(folders[0],nested,'movie.mov'));
     fs.writeFileSync(path.join(folders[1],nested,file+'.jpg'),'');
+    fs.writeFileSync(path.join(folders[1],nested,'secret.aae'),'');
     await page.click('#local');
     await page.setInputFiles('#input-a',folders[0]);
     await page.setInputFiles('#input-b',folders[1]);
@@ -361,7 +384,10 @@ async function localPaths(page) {
     assert.ok(visible.includes('单独目录/<i>secret\\u202e.jpg'));
     assert.doesNotMatch(visible,/left-root|right-root|\u202e/);
     assert.equal(await page.locator('#tasks i').count(),0);
-    assert.doesNotMatch(await checklistText(page),/secret|单独目录|movie/);
+    const text = await checklistText(page);
+    checkTextParity(text,...folders);
+    assert.match(text,/未核验其他格式或特殊文件 1 个/);
+    assert.doesNotMatch(text,/secret|单独目录|movie/);
     await page.click('.jump[data-code="B1"]');
     await page.waitForSelector('#tasks:empty',{state:'attached'});
     assert.equal(await page.locator(':focus').inputValue(),'B1');
@@ -555,8 +581,9 @@ async function run() {
     await page.click('#show-list');
     assert.ok(await page.isHidden('#recheck'));
     const redacted = await checklistText(page);
+    checkTextParity(redacted,'fixtures/original','fixtures/backup');
     assert.doesNotMatch(redacted,/IMG_|01900000|renamed/);
-    assert.match(redacted,/同路径已有 B3/);
+    assert.match(redacted,/同路径已有文件  B3/);
     assert.doesNotMatch(await page.textContent('#tasks'),/IMG_/);
     assert.ok(!await page.isChecked('#reveal-paths'));
     await page.check('#reveal-paths');

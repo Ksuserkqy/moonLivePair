@@ -13,7 +13,7 @@ moon version --all --no-path
 moon fmt --check
 moon check --deny-warn
 moon test --deny-warn
-moon test audit metadata examples/memory --target wasm-gc --deny-warn
+moon test audit metadata report examples/memory --target wasm-gc --deny-warn
 moon run .
 moon build --release
 node --test test/cli.test.mjs

@@ -309,13 +309,16 @@ test('bad arguments, aliases and overlapping roots fail without path disclosure'
 
 test('terminal escapes control characters and JSON preserves relative labels', t => {
   const paths = folders(t);
-  const name = 'a\n\x1b[31m.jpg';
+  const name = 'a\n\x1b[31m\u200f\u202e.jpg';
   fs.writeFileSync(join(paths[0], name), jpg);
   const r = scan(['--show-names', ...paths], 1);
   assert.equal(r.audit.files[0].source, name);
   const {stdout} = run(['--show-names', ...paths]);
   assert.ok(!stdout.includes('\x1b'));
   assert.ok(stdout.includes('\\u000a'));
+  const checklist = run(['--show-names','--checklist',...paths]).stdout;
+  assert.match(checklist,/未成对  O1 a\\u000a\\u001b\[31m\\u200f\\u202e\.jpg/);
+  assert.doesNotMatch(checklist,/\u200f|\u202e|\x1b/);
 });
 
 test('lost reads require review, changed snapshots suppress the entire report', () => {

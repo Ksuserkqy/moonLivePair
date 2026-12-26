@@ -1,35 +1,4 @@
 ///|
-fn describe(status : @audit.Status) -> String {
-  match status {
-    Exact => "原始字节一致"
-    Missing => "未找到同标识、同角色的文件"
-    BytesChanged => "标识相同但内容已变"
-    NoIdentifier => "缺少配对标识"
-    Malformed => "元数据结构异常"
-    Unsupported => "布局或大小暂不支持"
-    Ambiguous => "标识或原件角色有歧义"
-    Unreadable => "读取失败，无法核验"
-    SameFile => "指向同一文件，不计作副本"
-  }
-}
-
-///|
-/// Escape controls even for explicitly requested labels, so a filename
-/// cannot forge a second terminal line or insert ANSI escape sequences.
-extern "js" fn printable(label : String) -> String =
-  #| s => s.replace(/[\x00-\x1f\x7f-\x9f\u2028-\u202e\u2066-\u2069]/gu,
-  #|   c => "\\u" + c.charCodeAt(0).toString(16).padStart(4,"0"))
-
-///|
-fn numbered(code : String, label : String) -> String {
-  if label == code {
-    code
-  } else {
-    "\{code} \{printable(label)}"
-  }
-}
-
-///|
 fn print_report(report : @audit.Report) -> Unit {
   println("LivePair · 只读核验")
   println(
@@ -56,18 +25,18 @@ fn print_report(report : @audit.Report) -> Unit {
     unpaired[name] = true
   }
   for i, label in report.backup_labels {
-    labels[label] = numbered("B\{i+1}", label)
+    labels[label] = @report.numbered("B\{i+1}", label)
   }
   let copy_label = (name : String) => labels[name]
   for i, row in report.files {
-    let name = numbered("O\{i+1}", row.source)
+    let name = @report.numbered("O\{i+1}", row.source)
     let group = if row.group == 0 { "未分组" } else { "#\{row.group}" }
     let warning = if unpaired.contains(row.source) {
       " · 未成对"
     } else {
       ""
     }
-    println("  \{group} \{name}  \{describe(row.status)}\{warning}")
+    println("  \{group} \{name}  \{@report.describe(row.status)}\{warning}")
     if !row.exact_copies.is_empty() {
       println(
         "     相同副本  \{row.exact_copies.map(copy_label).join("、")}",
@@ -129,7 +98,7 @@ fn print_report(report : @audit.Report) -> Unit {
   }
   for item in report.unresolved_backup {
     println(
-      "  备份待复核  \{copy_label(item.name)}  \{describe(item.status)}",
+      "  备份待复核  \{copy_label(item.name)}  \{@report.describe(item.status)}",
     )
   }
   println(
@@ -138,60 +107,16 @@ fn print_report(report : @audit.Report) -> Unit {
 }
 
 ///|
-fn print_checklist(report : @audit.Report) -> Unit {
-  let list = report.checklist
-  let source_codes = Map([])
-  let backup_codes = Map([])
-  for i, row in report.files {
-    source_codes[row.source] = numbered("O\{i+1}", row.source)
-  }
-  for i, label in report.backup_labels {
-    backup_codes[label] = numbered("B\{i+1}", label)
-  }
-  println("LivePair · 只读补备份清单（当前扫描）")
-  println(
-    "已配对原件中有 \{list.items.length()} 个需要补存，原始内容共 \{list.total_bytes} 字节。",
-  )
-  for item in list.items {
-    println(
-      "  第 \{item.group} 组  \{source_codes[item.source]}  \{item.bytes} 字节  \{describe(item.reason)}",
-    )
-    if !item.occupied_by.is_empty() {
-      let labels = item.occupied_by.map(label => backup_codes[label])
-      println(
-        "     同路径已有文件  \{labels.join("、")}。请勿覆盖。",
-      )
-    }
-  }
-  for name in list.retry {
-    println(
-      "  请先重试  \{source_codes[name]}  读取失败，未计入补存总量。",
-    )
-  }
-  if !report.backup_only_groups.is_empty() {
-    println(
-      "另有 \{report.backup_only_groups.length()} 组仅备份端线索，未计入补存量。请保留并查看完整报告。",
-    )
-  }
-  println(
-    "另有 \{report.unpaired_originals.length()} 个未成对原件，\{report.unresolved_backup.length()} 个备份无法识别或读取。",
-  )
-  println(
-    "仅估算已配对原件的补存量。请保留现有文件，另存到独立位置后重新核验。未写入任何媒体。",
-  )
-}
-
-///|
 fn print_impact(impact : @audit.Impact) -> Unit {
   println("只读预演 · 未改动任何文件")
   if !impact.selected_originals.is_empty() {
     println(
-      "  假设移除原件  \{impact.selected_originals.map(printable).join("、")}",
+      "  假设移除原件  \{impact.selected_originals.map(@report.printable).join("、")}",
     )
   }
   if !impact.selected_backups.is_empty() {
     println(
-      "  假设移除备份  \{impact.selected_backups.map(printable).join("、")}",
+      "  假设移除备份  \{impact.selected_backups.map(@report.printable).join("、")}",
     )
   }
   println(
@@ -199,12 +124,12 @@ fn print_impact(impact : @audit.Impact) -> Unit {
   )
   if !impact.lost_roles.is_empty() {
     println(
-      "  将失去最后一份已核验的相同字节  \{impact.lost_roles.map(printable).join("、")}",
+      "  将失去最后一份已核验的相同字节  \{impact.lost_roles.map(@report.printable).join("、")}",
     )
   }
   if !impact.lost_backup_roles.is_empty() {
     println(
-      "  将失去最后一个相同备份的原件  \{impact.lost_backup_roles.map(printable).join("、")}",
+      "  将失去最后一个相同备份的原件  \{impact.lost_backup_roles.map(@report.printable).join("、")}",
     )
   }
   if !impact.split_groups.is_empty() {
@@ -388,7 +313,7 @@ fn run(args : ArrayView[String]) -> Int32 {
     println(Json::Json(report).stringify())
   } else {
     if checklist {
-      print_checklist(audit)
+      println(@report.checklist_text(audit, skipped_files~))
     } else {
       print_report(audit)
       if !audit.checklist.items.is_empty() {
@@ -400,7 +325,9 @@ fn run(args : ArrayView[String]) -> Int32 {
         "已隐藏文件名。O 为原件，B 为备份。可用 --show-names 在本地查看相对路径。",
       )
     }
-    if skipped_files + skipped_links > 0 {
+    if checklist && skipped_links > 0 {
+      println("跳过符号链接 \{skipped_links} 个。")
+    } else if !checklist && skipped_files + skipped_links > 0 {
       println(
         "未核验其他格式或特殊文件 \{skipped_files} 个，跳过符号链接 \{skipped_links} 个。",
       )

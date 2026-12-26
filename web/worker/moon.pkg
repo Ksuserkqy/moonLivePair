@@ -1,5 +1,6 @@
 import {
   "Ksuserkqy/livepair/audit",
+  "Ksuserkqy/livepair/report",
 }
 
 pkgtype(kind: "executable")

@@ -41,6 +41,7 @@ function openChecklist() {
   if (retry.length) notes.push(retry.length+' 个原件需重试。');
   if (audit.unpaired_originals.length) notes.push(audit.unpaired_originals.length+' 个未成对原件未计入。');
   if (audit.unresolved_backup.length) notes.push(audit.unresolved_backup.length+' 个备份文件无法识别或读取。');
+  if (skipped) notes.push('另有 '+skipped+' 个其他格式文件未核验。');
   if (audit.backup_only_groups.length) notes.push(audit.backup_only_groups.length+' 组仅备份端线索未计入，请保留全部版本。');
   notes.push('按当前扫描统计，不受预演影响。请另存到独立位置，避免覆盖，完成后重新核验。');
   if (!demo && named) notes.push('导出将包含相对路径，仅供本地查看。');
@@ -106,21 +107,21 @@ function openChecklist() {
   $('#list-prev').onclick = () => showPage(current-1);
   $('#list-next').onclick = () => showPage(current+1);
   reveal.onchange = () => showPage(current);
-  $('#export-list').onclick = () => {
-    // Always export the original report labels, never screen-only paths.
-    const name = (code,label) => code===label ? code : code+' '+printablePath(label);
-    const lines = ['LivePair · 只读补备份清单',simulation?'合成样例 · 模拟补齐后':demo?'合成样例':'本地目录',summary,''];
-    for (const item of items) {
-      lines.push('第 '+item.group+' 组 · '+name(codes.get(item.source),item.source)+
-        ' · '+(item.movie?'视频':'静态图')+' · '+states[item.reason][0]+' · '+item.bytes+' 字节');
-      for (const label of item.occupied_by) {
-        lines.push('  同路径已有 '+name(backupCodes.get(label),label)+'。请勿覆盖。');
-      }
-    }
-    for (const label of retry) lines.push('请先重试 '+name(codes.get(label),label));
-    lines.push('',...notes,'编号仅适用于本次扫描。字节一致不能证明实况可播放。');
-    saveReport(lines.join('\n')+'\n','text/plain;charset=utf-8','checklist.txt');
-  };
+  $('#export-list').disabled = true;
+  $('#export-list').onclick = null;
   showPage(0);
   $('#list-dialog').showModal();
+  // Build the complete text only on demand, from the redacted or named
+  // report retained by MoonBit. Local screen-only paths stay in this page.
+  worker.postMessage({type:'checklist',skipped});
+}
+
+function prepareChecklistDownload(text) {
+  if (!$('#list-dialog').open) return;
+  const origin = simulation?'合成样例 · 模拟补齐后':demo?'合成样例':'本地目录';
+  const privacy = !demo && named ? '报告含相对路径，请勿公开。' : '';
+  const caution = '浏览器无法确认文件独立性，请用命令行复核。';
+  const body = [origin,text,caution+privacy,''].join('\n');
+  $('#export-list').onclick = () => saveReport(body,'text/plain;charset=utf-8','checklist.txt');
+  $('#export-list').disabled = false;
 }
