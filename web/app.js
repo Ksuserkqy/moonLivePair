@@ -9,6 +9,8 @@ const iconNS = 'http://www.w3.org/2000/svg';
 const PAGE_SIZE = 24;
 let worker, demo = true, audit, impact, serial = 0, page = 0;
 let simulation = null;
+// Screen-only labels never become part of the audit or preview objects.
+let localLabels = null;
 let skipped = 0, named = false, ready = false;
 let groups = [], chosen = new Set(), backupCodes = new Map();
 const inputs = ['a','b'];
@@ -39,6 +41,7 @@ function stop() {
   worker = null;
   ready = false;
   audit = impact = null;
+  localLabels = null;
   simulation = null;
   groups = [];
   chosen.clear();
@@ -138,6 +141,9 @@ function run(original,backup,trial = null) {
   $('#phase').textContent = '正在读取配对字段…';
   $('#block-phase').hidden = true;
   const sourceCount = original.length;
+  if (!demo && !named) {
+    localLabels = {O:original.map(x => x.label),B:backup.map(x => x.label)};
+  }
   const bar = $('progress');
   bar.setAttribute('aria-label','配对字段读取进度');
   bar.removeAttribute('value');
@@ -177,6 +183,7 @@ function run(original,backup,trial = null) {
       } else if (data.type === 'error') onError();
     };
     worker.postMessage({type:'scan',original,backup,names:named});
+    if (!demo) resetInputs();
   } catch { onError(); }
 }
 
@@ -462,6 +469,8 @@ $('#reset-demo').onclick = runDemo;
 $('#close-list').onclick = () => $('#list-dialog').close();
 $('#list-dialog').onclose = () => {
   if ($('#list-dialog').open) return;
+  $('#reveal-paths').checked = false;
+  $('#reveal-paths').onchange = null;
   $('#tasks').replaceChildren();
   for (const id of ['#list-prev','#list-next','#export-list']) $(id).onclick = null;
 };

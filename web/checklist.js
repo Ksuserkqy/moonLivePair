@@ -16,8 +16,22 @@ function locateEvidence(code) {
   target.scrollIntoView({block:'center'});
 }
 
+// Avoid letting control characters inject lines or reorder displayed paths.
+function printablePath(label) {
+  return label.replace(/[\x00-\x1f\x7f-\x9f\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069]/gu,
+    c => '\\u'+c.charCodeAt(0).toString(16).padStart(4,'0'));
+}
 function openChecklist() {
   const {items,total_bytes,retry} = audit.checklist;
+  const reveal = $('#reveal-paths');
+  reveal.checked = false;
+  $('#path-consent').hidden = !localLabels || !(items.length || retry.length);
+  function screenName(code,label) {
+    if (localLabels && reveal.checked) {
+      return printablePath(localLabels[code[0]][Number(code.slice(1))-1]);
+    }
+    return label === code ? '' : printablePath(label);
+  }
   const codes = new Map(audit.files.map((row,i) => [row.source,'O'+(i+1)]));
   const lookup = new Map(audit.files.map(row => [row.source,row]));
   const total = BigInt(total_bytes).toLocaleString('zh-CN');
@@ -46,21 +60,27 @@ function openChecklist() {
     const code = codes.get(row.source);
     const task = element('div','task');
     const heading = element('div','task-heading');
-    const label = element('bdi','',code+(code===row.source ? '' : '  '+row.source));
+    const path = screenName(code,row.source);
+    const label = element('bdi','',code);
+    if (path) label.append(' ',element('span','task-path',path));
     heading.append(icon(row.movie ? 'movie' : 'photo'),label,jump(code,'查看第 '+row.group+' 组'));
     const reason = retryOnly ? '读取失败，请先重试' :
       states[row.reason][0]+' · '+row.bytes.toLocaleString('zh-CN')+' 字节';
     task.append(heading,element('p','',(row.movie?'视频':'静态图')+' · '+reason));
     if (!retryOnly && row.occupied_by.length) {
       const occupied = element('div','occupied');
+      const paths = [];
       occupied.append(icon('warning'),'同路径已有');
       for (const name of row.occupied_by) {
         const target = backupCodes.get(name);
         const link = jump(target,target);
         link.setAttribute('aria-label','查看冲突文件 '+target);
         occupied.append(link);
+        const path = screenName(target,name);
+        if (!demo && path) paths.push(element('bdi','',target+' '+path));
       }
       occupied.append('请勿覆盖');
+      for (const path of paths) occupied.append(path);
       task.append(occupied);
     }
     return task;
@@ -84,11 +104,10 @@ function openChecklist() {
   }
   $('#list-prev').onclick = () => showPage(current-1);
   $('#list-next').onclick = () => showPage(current+1);
+  reveal.onchange = () => showPage(current);
   $('#export-list').onclick = () => {
-    // A filename cannot add lines or reverse surrounding report text.
-    const name = (code,label) => code===label ? code : code+' '+label.replace(
-      /[\x00-\x1f\x7f-\x9f\u2028-\u202e\u2066-\u2069]/gu,
-      c => '\\u'+c.charCodeAt(0).toString(16).padStart(4,'0'));
+    // Always export the original report labels, never screen-only paths.
+    const name = (code,label) => code===label ? code : code+' '+printablePath(label);
     const lines = ['LivePair · 只读补备份清单',simulation?'合成样例 · 模拟补齐后':demo?'合成样例':'本地目录',summary,''];
     for (const item of items) {
       lines.push('第 '+item.group+' 组 · '+name(codes.get(item.source),item.source)+
