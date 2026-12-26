@@ -82,6 +82,17 @@ pub(all) struct Unresolved {
 }
 
 ///|
+/// The backup has an ID known to the source, but that role has no
+/// unique reference. Keep the leads separate from byte evidence.
+#derive(ToJson)
+pub(all) struct RecoveryClue {
+  group : Int32
+  movie : Bool
+  original_count : Int32
+  backups : Array[String]
+}
+
+///|
 #derive(ToJson)
 pub(all) struct Report {
   original_files : Int32
@@ -93,6 +104,7 @@ pub(all) struct Report {
   review : Bool
   files : Array[Evidence]
   groups : Array[Group]
+  recovery_clues : Array[RecoveryClue]
   unresolved_backup : Array[Unresolved]
   unrelated_backup : Array[String]
 }

@@ -30,6 +30,7 @@ moon run . -- --show-names -- fixtures/original fixtures/backup
 | `original_files`、`backup_files` | 两端支持扩展名的常规文件数，包括解析失败的文件 |
 | `original_pairs` | 原始端标识有效且恰有一图一视频的组数 |
 | `unpaired_originals` | 未计入以上组数的原件标签，包括标识未知、缺少另一角色和同角色重复的所有成员 |
+| `recovery_clues` | 备份中有同标识的文件，但原始端该角色缺失或重复。按组号 `group` 和角色 `movie` 列出原件数 `original_count` 与备份标签 `backups`，未做字节核对 |
 | `complete_byte_identical_pairs` | 其中两个角色各有至少一个经逐字节核验的副本的组数 |
 | `groups` | 每个有效标识对应的组号、原始图和视频数、完整性及复核标记。缺半组也列出 |
 | `files` | 每个原件的核验证据，见下表 |
@@ -47,6 +48,10 @@ moon run . -- --show-names -- fixtures/original fixtures/backup
 | `ambiguous` | 标识字段重复或原始角色不唯一，人工核对 |
 | `missing_identifier`、`malformed`、`unsupported` | 缺字段、结构异常或布局超出范围，请检查导出格式 |
 | `unreadable` | 读取失败或短读，检查权限和存储设备后重试 |
+
+## 找回线索
+
+例如原始目录只剩一张照片，备份中有两段同标识的 MOV。两段视频会在同一条找回线索中出现，此时 `movie=true`、`original_count=0`。保留这些线索，另找原始导出核对。预演选中的线索都会列入 `unverified_backups`。每个支持扩展名的备份只会在原件候选、找回线索、无关备份、无法识别备份这四类中出现一次。
 
 ## 只读清理预演
 

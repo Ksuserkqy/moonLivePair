@@ -65,6 +65,9 @@ select { padding:7px 9px; font-weight:480; font-size:.83rem; min-height:35px }
 .columns span:nth-child(2) { text-align:center }
 .group { padding:14px 0 16px; border-bottom:1px solid var(--line) }
 .group:last-child { border:0 }
+.clue { color:var(--warn); background:#fff6e7; font-size:.86rem; margin-top:9px; padding:10px 14px; border-radius:9px }
+.clue p { margin:2px 0 5px }
+.clue .file { color:var(--ink) }
 .group-head { gap:10px; margin-bottom:7px }
 .group-head img { width:36px; height:27px; border-radius:5px }
 .group-head h3 { font-size:.955rem }

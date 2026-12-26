@@ -97,6 +97,20 @@ fn print_report(report : @audit.Report) -> Unit {
   if report.original_files == 0 {
     println("未发现可核验的原件，请检查输入目录和格式。")
   }
+  for clue in report.recovery_clues {
+    let role = if clue.movie { "视频" } else { "静态图" }
+    let reason = if clue.original_count == 0 {
+      "原始端缺少对应\{role}"
+    } else {
+      "原始端有 \{clue.original_count} 份对应\{role}"
+    }
+    println(
+      "  第 \{clue.group} 组找回线索  \{clue.backups.map(copy_label).join("、")}",
+    )
+    println(
+      "     \{reason}，仅标识关联，未核验字节。请保留并复核。",
+    )
+  }
   if !report.unrelated_backup.is_empty() {
     println(
       "另有 \{report.unrelated_backup.length()} 个备份文件的标识不在原始目录中。",

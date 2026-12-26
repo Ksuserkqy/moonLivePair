@@ -28,6 +28,44 @@ test "unpaired or repeated originals never count as a complete group" {
   })
   assert_eq(comparisons, 0)
   assert_true(report.files.all(row => row.status == Ambiguous))
+  assert_eq(report.recovery_clues.length(), 1)
+  assert_eq(report.recovery_clues[0].original_count, 1000)
+  assert_eq(report.recovery_clues[0].backups.length(), 1000)
+}
+
+///|
+test "a missing or ambiguous original yields leads, never comparison evidence" {
+  let original = [movie("a"), photo("b"), { ..photo("b"), name: "alt", }]
+  let backup = [
+    { ..movie("b"), name: "B1", },
+    { ..photo("a"), name: "B2", },
+    { ..photo("b"), name: "B3", },
+    { ..movie("c"), name: "B4", },
+    { ..movie("b"), name: "B5", },
+    { ..photo("d"), name: "B6", id: Err(Malformed), },
+  ]
+  let mut calls = 0
+  let report = verify(original, backup, (_, _) => {
+    calls += 1
+    Identical
+  })
+  assert_eq(calls, 0)
+  assert_true(report.review)
+  assert_eq(report.complete_byte_identical_pairs, 0)
+  assert_eq(report.recovery_clues.length(), 3)
+  let first = report.recovery_clues[0]
+  assert_eq(first.group, 2)
+  assert_true(first.movie)
+  assert_eq(first.original_count, 0)
+  assert_eq(first.backups, ["B1", "B5"])
+  assert_eq(report.recovery_clues[1].backups, ["B2"])
+  assert_eq(report.recovery_clues[2].original_count, 2)
+  assert_eq(report.recovery_clues[2].backups, ["B3"])
+  assert_eq(report.unrelated_backup, ["B4"])
+  assert_eq(report.unresolved_backup[0].name, "B6")
+  let plan = preview(report, ["B1", "B2", "B3", "B5"]).unwrap()
+  assert_eq(plan.decision, "block")
+  assert_eq(plan.unverified_backups, ["B1", "B2", "B3", "B5"])
 }
 
 ///|
@@ -160,6 +198,15 @@ test "every subset of two source pairs and six backup variants matches an indepe
         }
       })
       assert_eq(report.complete_byte_identical_pairs, expected)
+      let mut accounted = report.unresolved_backup.length() +
+        report.unrelated_backup.length()
+      for clue in report.recovery_clues {
+        accounted += clue.backups.length()
+      }
+      for row in report.files {
+        accounted += row.id_role_candidates.length()
+      }
+      assert_eq(accounted, report.backup_files)
       assert_eq(
         report.original_pairs * 2 + report.unpaired_originals.length(),
         report.original_files,

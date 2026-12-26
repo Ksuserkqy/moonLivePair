@@ -164,6 +164,8 @@ pub fn verify(
     }
   }
   let candidates : Map[(String, Bool), Array[File]] = Map([])
+  let recovery_clues = []
+  let leads : Map[(Int32, Bool), Array[String]] = Map([])
   let unresolved_backup = []
   let unrelated_backup = []
   for file in backup {
@@ -172,12 +174,30 @@ pub fn verify(
         unresolved_backup.push(Unresolved::{ name: file.name, status, })
         review = true
       }
-      Ok(id) =>
-        if !by_id.contains(id) {
+      Ok(id) => {
+        guard by_id.get(id) is Some(group) else {
           unrelated_backup.push(file.name)
-        } else {
-          candidates.get_or_init((id, file.movie), () => []).push(file)
+          continue
         }
+        let originals = if file.movie { group.movies } else { group.photos }
+        if originals == 1 {
+          candidates.get_or_init((id, file.movie), () => []).push(file)
+        } else {
+          // One clue per group and role, even for thousands of duplicate
+          // originals. An absent reference can never prove byte identity.
+          let labels = leads.get_or_init((group.number, file.movie), () => {
+            let backups = []
+            recovery_clues.push(RecoveryClue::{
+              group: group.number,
+              movie: file.movie,
+              original_count: originals,
+              backups,
+            })
+            backups
+          })
+          labels.push(file.name)
+        }
+      }
     }
   }
   let files = original.map(file => {
@@ -231,6 +251,7 @@ pub fn verify(
     review,
     files,
     groups,
+    recovery_clues,
     unresolved_backup,
     unrelated_backup,
   }
