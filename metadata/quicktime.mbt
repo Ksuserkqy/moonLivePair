@@ -4,6 +4,20 @@
 fn mov(file : Span) -> String raise MetadataError {
   let root = container(file, true)
   let movie = boxes(required_box(root, b"moov"))
+  // A movie-level key can also exist in an audio-only QuickTime file.
+  // Confirm a video handler without decoding samples or timing metadata.
+  let mut video = false
+  for child in movie {
+    if child.kind == b"trak" {
+      let track = boxes(child.body)
+      let media = boxes(required_box(track, b"mdia"))
+      if required_box(media, b"hdlr").bytes(8, 4) == b"vide" {
+        video = true
+        break
+      }
+    }
+  }
+  guard video else { raise Malformed }
   let direct = optional_box(movie, b"meta")
   let nested = match optional_box(movie, b"udta") {
     Some(user) => optional_box(boxes(user), b"meta")
