@@ -209,6 +209,7 @@ pub fn verify(
   {
     original_files: original.length(),
     backup_files: backup.length(),
+    backup_labels: backup.map(file => file.name),
     original_pairs: pairs,
     complete_byte_identical_pairs: preserved,
     review,

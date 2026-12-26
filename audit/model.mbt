@@ -86,6 +86,7 @@ pub(all) struct Unresolved {
 pub(all) struct Report {
   original_files : Int32
   backup_files : Int32
+  backup_labels : Array[String]
   original_pairs : Int32
   complete_byte_identical_pairs : Int32
   review : Bool

@@ -21,6 +21,15 @@ extern "js" fn printable(label : String) -> String =
   #|   c => "\\u" + c.charCodeAt(0).toString(16).padStart(4,"0"))
 
 ///|
+fn numbered(code : String, label : String) -> String {
+  if label == code {
+    code
+  } else {
+    "\{code} \{printable(label)}"
+  }
+}
+
+///|
 fn print_report(report : @audit.Report) -> Unit {
   println("LivePair · 只读核验")
   println(
@@ -36,26 +45,34 @@ fn print_report(report : @audit.Report) -> Unit {
       "第 \{group.number} 组（\{group.photos} 图 / \{group.movies} 视频）  \{result}\{warning}",
     )
   }
-  for row in report.files {
+  let labels = Map([])
+  for i, label in report.backup_labels {
+    labels[label] = numbered("B\{i+1}", label)
+  }
+  let copy_label = (name : String) => labels[name]
+  for i, row in report.files {
+    let name = numbered("O\{i+1}", row.source)
     let group = if row.group == 0 { "未分组" } else { "#\{row.group}" }
-    println("  \{group} \{printable(row.source)}  \{describe(row.status)}")
+    println("  \{group} \{name}  \{describe(row.status)}")
     if !row.exact_copies.is_empty() {
       println(
-        "     相同副本  \{row.exact_copies.map(printable).join("、")}",
+        "     相同副本  \{row.exact_copies.map(copy_label).join("、")}",
       )
     }
     if !row.changed_copies.is_empty() {
       println(
-        "     字节不同  \{row.changed_copies.map(printable).join("、")}",
+        "     字节不同  \{row.changed_copies.map(copy_label).join("、")}",
       )
     }
     if !row.shared_files.is_empty() {
       println(
-        "     与原件共用文件  \{row.shared_files.map(printable).join("、")}",
+        "     与原件共用文件  \{row.shared_files.map(copy_label).join("、")}",
       )
     }
     if !row.unreadable.is_empty() {
-      println("     读取失败  \{row.unreadable.map(printable).join("、")}")
+      println(
+        "     读取失败  \{row.unreadable.map(copy_label).join("、")}",
+      )
     }
     if row.id_role_candidates.length() > 1 {
       println(
@@ -73,7 +90,7 @@ fn print_report(report : @audit.Report) -> Unit {
   }
   for item in report.unresolved_backup {
     println(
-      "  备份待复核  \{printable(item.name)}  \{describe(item.status)}",
+      "  备份待复核  \{copy_label(item.name)}  \{describe(item.status)}",
     )
   }
   println(
@@ -82,17 +99,72 @@ fn print_report(report : @audit.Report) -> Unit {
 }
 
 ///|
+fn print_impact(impact : @audit.Impact) -> Unit {
+  println("只读预演 · 未改动任何文件")
+  if !impact.selected_originals.is_empty() {
+    println(
+      "  假设移除原件  \{impact.selected_originals.map(printable).join("、")}",
+    )
+  }
+  if !impact.selected_backups.is_empty() {
+    println(
+      "  假设移除备份  \{impact.selected_backups.map(printable).join("、")}",
+    )
+  }
+  println(
+    "  预演后原始端完整 \{impact.remaining_original_pairs} 组，备份端完整 \{impact.remaining_backup_pairs} 组。",
+  )
+  if !impact.lost_roles.is_empty() {
+    println(
+      "  将失去最后一份已核验的相同字节  \{impact.lost_roles.map(printable).join("、")}",
+    )
+  }
+  if !impact.lost_backup_roles.is_empty() {
+    println(
+      "  将失去最后一个相同备份的原件  \{impact.lost_backup_roles.map(printable).join("、")}",
+    )
+  }
+  if !impact.split_groups.is_empty() {
+    println(
+      "  两个角色将分散在不同目录，组号 \{impact.split_groups.map(n => n.to_string()).join("、")}",
+    )
+  }
+  if !impact.lost_backup_groups.is_empty() {
+    println(
+      "  备份将不再完整，组号 \{impact.lost_backup_groups.map(n => n.to_string()).join("、")}",
+    )
+  }
+  if !impact.unverified_originals.is_empty() ||
+    !impact.unverified_backups.is_empty() {
+    println(
+      "  选择中含有无法确认归属或没有相同原件证据的文件。",
+    )
+  }
+  if impact.decision == "block" {
+    println(
+      "阻止清理。请保留文件，先补齐原件或核实歧义。",
+    )
+  } else {
+    println(
+      "未发现上述损失。仍需人工核对设备独立性和实况播放，请保留原件。",
+    )
+  }
+}
+
+///|
 fn usage() -> Unit {
   println(
     (
       #|LivePair · 本地只读核验
-      #|moon run . -- [--json] [--strict] [--show-names] [原始目录 备份目录]
+      #|moon run . -- [选项] [原始目录 备份目录]
       #|
       #|不指定目录时演示随仓库提供的合成样本。
       #|指定两个互不包含的目录时递归读取 JPG、JPEG、HEIC 和 MOV。
       #|默认用 O1、B1 等编号隐藏本地路径，跳过目录内的符号链接。
       #|--show-names  显示相对路径。仅限本地查看，不要公开分享报告。
       #|--json        输出版本化 JSON 报告。
+      #|--preview originals  预演移除原始目录中全部已扫描媒体。
+      #|--preview O1,B3      预演移除指定编号的文件，仅生成报告。
       #|--strict      任一项目需复核时返回 1。参数、目录或扫描错误返回 2。
       #|--            之后的参数均为目录名。
       #|不写入媒体文件，不验证实况播放。
@@ -110,6 +182,7 @@ priv struct ScanReport {
   skipped_links : Int32
   review : Bool
   audit : @audit.Report
+  preview : Json
 }
 
 ///|
@@ -119,7 +192,14 @@ fn run(args : ArrayView[String]) -> Int32 {
   let mut names = false
   let mut positional = false
   let paths = []
+  let mut plan = None
+  let mut expecting_plan = false
   for arg in args {
+    if expecting_plan {
+      plan = Some(arg)
+      expecting_plan = false
+      continue
+    }
     if positional {
       paths.push(arg)
       continue
@@ -129,6 +209,7 @@ fn run(args : ArrayView[String]) -> Int32 {
         usage()
         return 0
       }
+      "--preview" if plan is None => expecting_plan = true
       "--strict" => strict = true
       "--show-names" => names = true
       "--json" => json = true
@@ -141,6 +222,12 @@ fn run(args : ArrayView[String]) -> Int32 {
       }
       _ => paths.push(arg)
     }
+  }
+  if expecting_plan {
+    diagnostic(
+      "请为 --preview 提供 originals 或逗号分隔的文件编号。",
+    )
+    return 2
   }
   let demo = paths.is_empty()
   if demo {
@@ -169,7 +256,27 @@ fn run(args : ArrayView[String]) -> Int32 {
   }
   let skipped_files = left.ignored() + right.ignored()
   let skipped_links = left.links() + right.links()
-  let review = audit.review || skipped_files > 0 || skipped_links > 0
+  let preview = match plan {
+    None => None
+    Some(spec) => {
+      let tokens = if spec == "originals" {
+        Array::makei(audit.original_files, i => "O\{i+1}")
+      } else {
+        spec.split(",").map(x => x.to_owned()).collect()
+      }
+      guard @audit.preview(audit, tokens) is Some(impact) else {
+        diagnostic(
+          "预演编号为空、重复或不在本次扫描中。请先核对本次报告。",
+        )
+        return 2
+      }
+      Some(impact)
+    }
+  }
+  let review = audit.review ||
+    skipped_files > 0 ||
+    skipped_links > 0 ||
+    preview is Some(_)
   if json {
     let report = ScanReport::{
       schema_version: 1,
@@ -179,6 +286,10 @@ fn run(args : ArrayView[String]) -> Int32 {
       skipped_links,
       review,
       audit,
+      preview: match preview {
+        Some(impact) => Json::Json(impact)
+        None => @json.null
+      },
     }
     println(Json::Json(report).stringify())
   } else {
@@ -192,6 +303,9 @@ fn run(args : ArrayView[String]) -> Int32 {
       println(
         "未核验其他格式或特殊文件 \{skipped_files} 个，跳过符号链接 \{skipped_links} 个。",
       )
+    }
+    if preview is Some(impact) {
+      print_impact(impact)
     }
     if review {
       println("存在需人工复核的项目。")
