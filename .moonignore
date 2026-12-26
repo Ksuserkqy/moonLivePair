@@ -1,0 +1,42 @@
+# Publish only the portable libraries, their tests, docs and MIT license.
+# This file replaces root .gitignore for moon package and moon publish.
+# New library sources must also be listed here. test/package.mjs checks this.
+/*
+!/moon.mod
+!/LICENSE
+!/README.md
+!/README.en.md
+!/audit/
+/audit/*
+!/audit/README.mbt.md
+!/audit/bytes.mbt
+!/audit/checklist.mbt
+!/audit/checklist_wbtest.mbt
+!/audit/model.mbt
+!/audit/moon.pkg
+!/audit/pairing.mbt
+!/audit/pairing_wbtest.mbt
+!/audit/pkg.generated.mbti
+!/audit/preview.mbt
+!/metadata/
+/metadata/*
+!/metadata/README.md
+!/metadata/boxes.mbt
+!/metadata/chunks.mbt
+!/metadata/exif.mbt
+!/metadata/grid.mbt
+!/metadata/heic.mbt
+!/metadata/jpeg.mbt
+!/metadata/jpeg_wbtest.mbt
+!/metadata/moon.pkg
+!/metadata/pkg.generated.mbti
+!/metadata/quicktime.mbt
+!/metadata/reader.mbt
+!/metadata/reader_wbtest.mbt
+!/report/
+/report/*
+!/report/README.mbt.md
+!/report/moon.pkg
+!/report/pkg.generated.mbti
+!/report/text.mbt
+!/report/text_test.mbt

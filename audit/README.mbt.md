@@ -1,6 +1,6 @@
 # 在 MoonBit 中核验一组备份
 
-包 `Ksuserkqy/livepair/audit` 可以直接核验内存里的字节，也可以接入分块读取器。它不访问文件系统。仓库中的[内存示例](../examples/memory/main.mbt)在三个后端运行同一份代码。
+包 `Ksuserkqy/livepair/audit` 可以直接核验内存里的字节，也可以接入分块读取器。它不访问文件系统。仓库中的[内存示例](https://github.com/Ksuserkqy/moonLivePair/blob/main/examples/memory/main.mbt)在三个后端运行同一份代码。
 
 ```sh
 moon run examples/memory --target wasm-gc
@@ -76,10 +76,10 @@ test "read the whole candidate or report a failure" {
 
 可以给 `verify` 传入 `redact=true`。请保留两端输入的相对路径，供核验包检查同路径冲突。比较回调收到的 `name` 和报告标签都会改为 O、B 编号，宿主仍可通过 `index` 读取对应字节。文件名不会参与配对或证明内容相同。
 
-结果中的 `checklist.items` 来自当前扫描，`checklist.total_bytes` 是十进制字符串。清单和预演均不提供写入操作。详细约定见[报告说明](../docs/cli.md#只读补备份清单)。
+结果中的 `checklist.items` 来自当前扫描，`checklist.total_bytes` 是十进制字符串。清单和预演均不提供写入操作。详细约定见[报告说明](https://github.com/Ksuserkqy/moonLivePair/blob/main/docs/cli.md#只读补备份清单)。
 
 ## 成本与责任边界
 
 给定 n 个原件与 m 个备份，按标识和角色分桶的期望时间与索引空间为 O(n + m)。每个备份最多进入一次比较。遇到重复原始角色时直接标为歧义。目录排序、元数据读取和比较字节数另计，多个候选可能重复读取同一原件。证据随候选数增长，比较过程每次只请求两块各不超过 256 KiB 的数据。
 
-库无法判断调用者提供的数据源是否独立、是否在扫描中发生变化，或实况在照片应用中能否播放。宿主需单独说明这些限制。参见 [CLI 适配](../pairing.mbt)、[浏览器适配](../web/worker/main.mbt) 和 [公开接口](pkg.generated.mbti)。
+库无法判断调用者提供的数据源是否独立、是否在扫描中发生变化，或实况在照片应用中能否播放。宿主需单独说明这些限制。参见 [CLI 适配](https://github.com/Ksuserkqy/moonLivePair/blob/main/pairing.mbt)、[浏览器适配](https://github.com/Ksuserkqy/moonLivePair/blob/main/web/worker/main.mbt) 和 [公开接口](pkg.generated.mbti)。
