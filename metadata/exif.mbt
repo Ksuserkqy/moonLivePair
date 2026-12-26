@@ -7,6 +7,7 @@ fn jpeg(file : Span) -> String raise MetadataError {
   }
   let mut rest = file.part(2, file.length - 4)
   let mut found = None
+  let mut components = 0
   for _ in 0..<4096 {
     guard rest.num(0, 1) == 255 else { raise Malformed }
     let tag = rest.num(1, 1)
@@ -17,8 +18,26 @@ fn jpeg(file : Span) -> String raise MetadataError {
     guard tag >= 0xc0 && (tag < 0xd0 || tag > 0xd9) else { raise Malformed }
     let n = rest.num(2, 2)
     let payload = rest.part(4, n - 2)
+    // Require a frame with dimensions and a matching scan header before
+    // using Exif as evidence for the still-image role.
+    if tag == 0xc0 || tag == 0xc1 || tag == 0xc2 {
+      guard components == 0 else { raise Ambiguous }
+      components = payload.num(5, 1)
+      guard components > 0 &&
+        payload.length == 6 + components * 3 &&
+        payload.num(1, 2) > 0 &&
+        payload.num(3, 2) > 0 else {
+        raise Malformed
+      }
+    }
     if tag == 0xda {
-      guard n >= 6 && rest.length > n + 2 else { raise Malformed }
+      let count = payload.num(0, 1)
+      guard count > 0 &&
+        count <= components &&
+        payload.length == 4 + count * 2 &&
+        rest.length > n + 2 else {
+        raise Malformed
+      }
       guard found is Some(id) else { raise MissingIdentifier }
       return id
     }

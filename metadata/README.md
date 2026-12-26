@@ -6,9 +6,9 @@
 
 ## 解析边界
 
-- JPEG 从 SOI 开始遍历至首个 SOS，要求文件以 EOI 结束。仅处理一个 Exif APP1。TIFF 和 Apple MakerNote 分别识别 MM / II 字节序。偏移相对于各自头部，外部字段必须在其目录表之后。拒绝空 UUID、无终止符和重复字段。
-- HEIC 支持主品牌 heic / heix，主图为 hvc1 或 grid。要求 pitm、iinf、iref 版本 0，infe 版本 2，唯一 Exif 项须通过 cdsc 指向主图。iloc 支持版本 0 / 1 的文件内单段 Exif，字段宽度 0、4 或 8 字节，长度非零，内容须落在 mdat 内部。暂不处理外部文件和分段 Exif。
-- MOV 要求 qt 主品牌、非空 mdat 和唯一电影级 meta。支持带或不带版本字段的 meta。按 mdta 键表的一基索引查找 UTF-8 类型的 data。不会在视频载荷或轨道级标签中搜索标识。
+- JPEG 从 SOI 开始遍历至首个 SOS，要求存在尺寸非零的 SOF0 / SOF1 / SOF2 与长度一致的扫描头，且文件以 EOI 结束。仅处理一个 Exif APP1。TIFF 和 Apple MakerNote 分别识别 MM / II 字节序。偏移相对于各自头部，外部字段必须在其目录表之后。拒绝空 UUID、无终止符和重复字段。
+- HEIC 支持主品牌 heic / heix，主图为 hvc1 或 grid。要求 pitm、iinf、iref 版本 0，infe 版本 2，唯一 Exif 项须通过 cdsc 指向主图。iloc 版本 0 / 1 支持 0、4 或 8 字节宽的字段。Exif 和主图都需要非空单段，两者不得重叠。Exif 位于 mdat 内，主图也可使用 idat。暂不处理外部引用或分段项目，不验证 grid 的每一块图像。
+- MOV 要求 qt 主品牌、非空 mdat、带 vide 处理器的轨道和唯一电影级 meta。支持带或不带版本字段的 meta。按 mdta 键表的一基索引查找 UTF-8 类型的 data。不会在视频载荷或轨道级标签中搜索标识。
 - 偏移及文件大小上限为 2,147,483,647 字节。每层最多 4096 个 box，JPEG 最多检查 4096 个标记。解析器只检查定位所需结构，不保证整个文件符合格式标准。
 
 ## 可复现样本
@@ -19,6 +19,21 @@
 mkdir -p _build/probe
 sips -s format heic fixtures/original/IMG_001.JPG --out _build/probe/sample.heic
 ```
+
+## 与 Apple 框架交叉核对
+
+[avfoundation.MOV](../fixtures/formats/avfoundation.MOV) 使用 AVAssetExportSession 重新封装合成视频，显式写入第 1 组的标识。文件的主元数据位于 `moov/meta`。这对 HEIC 和 MOV 组成独立的格式回归样例，不改变原始与备份目录的数量。
+
+在 macOS 15 及以上且有 Swift 工具链时，可选运行以下检查。Swift 只用于测试，不参与应用解析。
+
+```sh
+moon build --release
+node test/apple-check.mjs
+```
+
+[系统框架测试](../test/AppleCheck.swift) 通过 ImageIO 读取原 JPG 和 HEIC 的 MakerApple 17，通过 AVFoundation 读取新 MOV 和临时重新导出的 MOV。随后用 LivePair 确认这对文件改名后仍能找到相同字节，替换为未重新导出的 JPG 和 MOV 则只能找到同标识候选。所有临时文件均来自仓库中的合成样例。
+
+本机 macOS 27.3 的 AVFoundation 未把原样例 `moov/udta/meta` 中的标识作为 QuickTime 元数据返回。ffprobe 和 LivePair 可以读到该字段。AVFoundation 能读取重新导出后的 `moov/meta` 布局。这是配对字段与系统兼容性需要分别验证的一个实例，不代表设备拍摄或照片应用回放测试。
 
 ## 参考
 

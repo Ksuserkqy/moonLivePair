@@ -26,7 +26,9 @@ fn heic(file : Span) -> String raise MetadataError {
     let kind = body.bytes(8, 4)
     ids[id] = true
     if id == image {
-      guard kind == b"hvc1" || kind == b"grid" else { raise Unsupported }
+      guard (kind == b"hvc1" || kind == b"grid") && body.num(6, 2) == 0 else {
+        raise Unsupported
+      }
     }
     if kind == b"Exif" {
       guard exif is None else { raise Ambiguous }
@@ -51,26 +53,42 @@ fn heic(file : Span) -> String raise MetadataError {
     }
   }
   guard described else { raise MissingIdentifier }
-  let item = locate(file, required_box(fields, b"iloc"), id, image)
-  guard root.any(box => {
-    box.kind == b"mdat" &&
-    item.base >= box.body.base &&
-    item.base + item.length <= box.body.base + box.body.length
-  }) else {
+  let (item, picture, inline) = locate(
+    file,
+    required_box(fields, b"iloc"),
+    id,
+    image,
+    optional_box(fields, b"idat"),
+  )
+  guard in_media(root, item) && (inline || in_media(root, picture)) else {
+    raise Malformed
+  }
+  guard picture.base + picture.length <= item.base ||
+    item.base + item.length <= picture.base else {
     raise Malformed
   }
   tiff(item.tail(4).tail(item.num(0, 4)))
 }
 
 ///|
-/// Accept one local contiguous extent for Exif, with 32- or 64-bit fields.
-/// Other items may have multiple extents. Never follow external references.
+fn in_media(root : Array[Box], item : Span) -> Bool {
+  root.any(box => {
+    box.kind == b"mdat" &&
+    item.base >= box.body.base &&
+    item.base + item.length <= box.body.base + box.body.length
+  })
+}
+
+///|
+/// Require single local extents for both the Exif and primary items.
+/// A primary image may also use idat. Never follow external references.
 fn locate(
   file : Span,
   loc : Span,
   wanted : Int32,
   image : Int32,
-) -> Span raise MetadataError {
+  idat : Span?,
+) -> (Span, Span, Bool) raise MetadataError {
   let version = loc.num(0, 1)
   guard version <= 1 && loc.num(1, 3) == 0 else { raise Unsupported }
   let widths = loc.num(4, 2)
@@ -88,6 +106,7 @@ fn locate(
   guard count <= 4096 else { raise Unsupported }
   let mut rest = loc.tail(8)
   let mut result = None
+  let mut primary = None
   let seen = Map([])
   for _ in 0..<count {
     let id = rest.num(0, 2)
@@ -98,10 +117,8 @@ fn locate(
     let n = fields.num(2 + base_size, 2)
     let extents = fields.tail(4 + base_size)
     let stride = index_size + offset_size + length_size
-    if id == wanted {
-      guard construction == 0 && fields.num(0, 2) == 0 && n == 1 else {
-        raise Unsupported
-      }
+    if id == wanted || id == image {
+      guard fields.num(0, 2) == 0 && n == 1 else { raise Unsupported }
       let base = if base_size == 0 { 0 } else { fields.num(2, base_size) }
       let offset = if offset_size == 0 {
         0
@@ -109,11 +126,24 @@ fn locate(
         extents.num(index_size, offset_size)
       }
       let len = extents.num(index_size + offset_size, length_size)
-      result = Some(file.tail(base).part(offset, len))
+      guard len > 0 else { raise Malformed }
+      let parent = match (construction, idat) {
+        (0, _) => file
+        (1, Some(data)) if id == image => data
+        _ => raise Unsupported
+      }
+      let span = parent.tail(base).part(offset, len)
+      if id == wanted {
+        result = Some(span)
+      } else {
+        primary = Some((span, construction == 1))
+      }
     }
     rest = extents.tail(n * stride)
   }
-  guard rest.length == 0 && seen.contains(image) else { raise Malformed }
+  guard rest.length == 0 && primary is Some((picture, inline)) else {
+    raise Malformed
+  }
   guard result is Some(item) else { raise MissingIdentifier }
-  item
+  (item, picture, inline)
 }

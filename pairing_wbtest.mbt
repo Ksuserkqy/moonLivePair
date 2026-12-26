@@ -59,7 +59,7 @@ test "macOS HEIC and JPEG share a UUID but cannot replace each other's bytes" {
 test "reject every truncated prefix and short range read" {
   for
     path in [
-      "original/IMG_001.JPG", "original/IMG_001.MOV", "formats/synthetic.heic",
+      "original/IMG_001.JPG", "original/IMG_001.MOV", "formats/synthetic.heic", "formats/avfoundation.MOV",
     ] {
     let b = read_bytes("fixtures/" + path)
     assert_true(asset_id(path, b) is Some(_))
@@ -134,4 +134,32 @@ test "direct QuickTime metadata without FullBox flags, duplicate atom refused" {
   )
   let conflict = prefix + b"\x00\x00\x04\xd4moov" + children + meta + meta
   assert_eq(asset_id("conflict.mov", conflict), None)
+}
+
+///|
+test "header identity alone cannot stand in for the media role" {
+  let jpg = read_bytes("fixtures/original/IMG_001.JPG")
+  // Change SOF to a comment, or remove its dimensions while retaining Exif.
+  assert_eq(asset_id("x.jpg", patch(jpg, 227, b"\xfe")), None)
+  assert_eq(asset_id("x.jpg", patch(jpg, 231, b"\x00\x00")), None)
+  let mov = read_bytes("fixtures/formats/avfoundation.MOV")
+  assert_eq(asset_id("x.mov", patch(mov, 6793, b"soun")), None)
+  let heic = read_bytes("fixtures/formats/synthetic.heic")
+  // Corrupt just the primary HEVC extent, not the Exif item's range.
+  for
+    replacement in [
+      b"\x7f\xff\xff\xff", b"\x00\x00\x01\xf6", b"\x00\x00\x00\x04",
+    ] {
+    assert_eq(asset_id("x.heic", patch(heic, 464, replacement)), None)
+  }
+  assert_eq(asset_id("x.heic", patch(heic, 468, b"\x00\x00\x00\x00")), None)
+}
+
+///|
+test "Apple system exports form a pair but are not byte copies of the inputs" {
+  let trees = enumerate("fixtures/formats", "fixtures/original")
+  let report = verify_trees(trees[0], trees[1], false)
+  assert_eq(report.original_pairs, 1)
+  assert_eq(report.complete_byte_identical_pairs, 0)
+  assert_true(report.files.all(row => row.status == BytesChanged))
 }

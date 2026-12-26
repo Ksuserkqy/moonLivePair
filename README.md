@@ -79,9 +79,9 @@ moon run . -- --preview O1,B6
 | HEIC | heic / heix 主品牌 → 主图关联的 Exif 项 → TIFF → 同一 MakerNote |
 | MOV | QuickTime qt 主品牌 → moov 下的 meta 或 udta/meta → mdta keys、ilst 和 data |
 
-只接受规范 UUID。标识缺失、冲突、读取失败或超出支持范围时均需人工复核。[独立 MoonBit 解析包](metadata/README.md) 记录了布局限制和参考来源。HEIC 测试使用系统编码器生成的合成图片，尚未覆盖各种设备导出。
+只接受规范 UUID。标识缺失、冲突、读取失败或超出支持范围时均需人工复核。[独立 MoonBit 解析包](metadata/README.md) 记录了布局限制和参考来源。合成 HEIC 和 MOV 另有 [ImageIO 与 AVFoundation 交叉测试](metadata/README.md#与-apple-框架交叉核对)。尚未覆盖各种真实设备导出。
 
-[核验包](audit/) 与 [元数据包](metadata/) 均无 Node.js 依赖，可运行 `moon test audit --target wasm-gc --deny-warn` 单独验证配对逻辑。测试枚举了 1024 种原件与备份子集组合，也覆盖了分块尾字节、短读及重复原件。
+[核验包](audit/) 与 [元数据包](metadata/) 均无 Node.js 依赖，可运行 `moon test audit metadata --target wasm-gc --deny-warn` 单独验证核心逻辑。测试枚举了 1024 种原件与备份子集组合，也覆盖了分块尾字节、短读及重复原件。
 
 ## 一键验收
 
