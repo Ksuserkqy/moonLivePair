@@ -1,17 +1,30 @@
 # 一分钟复现 LivePair
 
-只需一份离线 HTML 就能体验前三步。若要亲自选择目录，再准备仓库里的 [original](../fixtures/original/) 和 [backup](../fixtures/backup/) 两个合成文件夹。
-
-从 [main 成功运行的 Actions](https://github.com/Ksuserkqy/moonLivePair/actions/workflows/verify.yml?query=branch%3Amain) 下载 `LivePair-offline` 并解压，或在已安装 MoonBit 与 Node.js 24 的仓库根目录运行 `node scripts/build-web.mjs`。用桌面 Chrome 打开 `LivePair.html`，可以断网。
+从 [main 成功运行的 Actions](https://github.com/Ksuserkqy/moonLivePair/actions/workflows/verify.yml?query=branch%3Amain) 下载 `LivePair-demo-kit` 并解压，或在已安装 MoonBit 与 Node.js 24 的仓库根目录运行 `node scripts/build-kit.mjs`。用桌面 Chrome 打开 `LivePair.html`，可以断网。前 40 秒只用这份 HTML，后面会用到包内的合成目录。
 
 | 时间 | 操作 | 可核对的结果 |
 | --- | --- | --- |
 | 0–20 秒 | 按顺序看三组明细 | B6 改名后仍与 O2 一致。B3 虽叫 IMG_002.JPG，却属于第 1 组。B5 的标识没变，视频字节已不同 |
-| 20–30 秒 | 看默认风险，清空选择后只勾 B1 | 全选原件会失去 IMG_002.JPG 和 IMG_003.MOV。仅排除 B1 时，还有 B3 保留相同原图 |
-| 30–40 秒 | 再勾 B3，然后点击“拆分第 1 组” | 排除两份备份图后，备份完整组由 1 降到 0。换成排除 O1 和 B6 后，图和视频各留在一端 |
-| 40–60 秒 | 切换到“本地目录”，分别选择两个合成目录，开始核验并全选原件 | 默认只见本轮编号。导出 JSON，检查 `preview.lost_roles` 是 `["O3","O6"]` |
+| 20–30 秒 | 看默认风险，再点击“拆分第 1 组” | 全选原件会失去 IMG_002.JPG 和 IMG_003.MOV。换成排除 O1 和 B6 后，图和视频各留在一端 |
+| 30–40 秒 | 点击“补备份清单”，再点击“模拟补齐并复核” | O3 和 O6 共 9,240 字节，原路径已有 B3 和 B5。保留旧版本，在内存里增加两份副本后，完整数从 1 组增至 3 组，第 1、3 组仍需复核 |
+| 40–60 秒 | 切换到“本地目录”，分别选择 `fixtures/original` 和 `fixtures/backup`，开始核验并全选原件 | 默认只见本轮编号。导出 JSON，检查 `preview.lost_roles` 是 `["O3","O6"]` |
 
 **结论**　数量相同、名字相同、标识相同都可能掩盖丢失。先保留原件，补齐第 2 组的原图和第 3 组的原视频，另行核实重复候选、设备独立性和实际播放。工具不会执行清理。
+
+<details>
+<summary>查看补存清单与模拟复核的实际截图</summary>
+
+两份原件都遇到了同路径冲突。点击 B3 可以查到这个同名文件属于第 1 组。
+
+![清单列出两个补存项及同路径的 B3、B5](demo-checklist.png)
+
+重新核验 6 个原件与 8 个备份后，B7 和 B8 作为新副本出现。第 3 组仍保留 B5 的转码视频。
+
+![在内存里补齐两项之后，三组都保留原始字节，仍需人工复核](demo-recheck.png)
+
+</details>
+
+多试一次，选择包里的 [HEIC 示例目录](offline.md#两套合成目录)。先看改名成功的 MOV 和同标识但字节不同的 HEIC，再搜索 L1。原始端找不到这组文件，备份端只留下了一张图和两段视频。勾选 B5，会看到“无法确认是相同副本”。
 
 ## 从终端独立验证
 
@@ -19,11 +32,12 @@
 moon run .
 moon run . -- --preview originals
 moon run . -- --json --preview O1,B6
+moon run . -- --checklist
 moon run examples/memory --target wasm-gc
 bash scripts/check.sh
 ```
 
-第三条命令会得到空的 `lost_roles` 和 `split_groups=[1]`。两种预演都应得到 `decision=block`，原因不同。第四条使用嵌入内存的 HEIC、JPG 和 MOV，独立于目录读取器。
+第三条命令会得到空的 `lost_roles` 和 `split_groups=[1]`。两种预演都应得到 `decision=block`，原因不同。第四条列出两个冲突。第五条使用嵌入内存的 HEIC、JPG 和 MOV，独立于目录读取器。
 
 ## 如何判断实现是否可靠
 
