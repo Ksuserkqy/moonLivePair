@@ -1,6 +1,6 @@
 # 在 MoonBit 中核验一组备份
 
-包 `Ksuserkqy/livepair/audit` 只处理元数据、候选索引、字节证据和预演。主程序提供随机读取器。使用本仓库中的 [内存示例](../examples/memory/main.mbt) 可脱离文件系统适配层，在三个后端运行同一份代码。示例尚未单独发布到包仓库。
+包 `Ksuserkqy/livepair/audit` 可以直接核验内存里的字节，也可以接入分块读取器。它不访问文件系统。仓库中的[内存示例](../examples/memory/main.mbt)在三个后端运行同一份代码。
 
 ```sh
 moon run examples/memory --target wasm-gc
@@ -8,13 +8,33 @@ moon run examples/memory --target js
 moon run examples/memory --target native
 ```
 
-示例通过 `moon tool embed` 在构建时嵌入三个合成文件。运行时只访问内存。去掉文件名和排序线索后，一对 HEIC 和 MOV 仍能在备份中找到。把备份图换成同标识的 JPEG 后，这组就不再完整。预演排除原图与备份视频时，图和视频各留在一端。
+示例在构建时嵌入四个合成文件。运行时只访问内存。去掉文件名和排序线索后，一对 HEIC 和 MOV 仍能在备份中找到。把备份图换成同标识的 JPEG 后，这组就不再完整。预演排除原图与备份视频时，图和视频各留在一端。
 
 ```text
 Renamed copies: 1 complete
 Same ID, different still: 0 complete
+12-tile HEIC: 1 complete
 Exclude O1 and B1: block, 1 split
 ```
+
+## 直接核验字节
+
+将两个按输入顺序排列的 `Array[(String, Bytes)]` 传给 `verify_bytes`。每一项包含相对文件名和完整内容。默认用 O、B 编号隐藏名称，输出不会包含配对标识。只有在需要显示唯一且可公开的相对名称时才传入 `redact=false`。
+
+```mbt check
+///|
+test "the same truncated movie on both sides still needs review" {
+  let input = [("clip.mov", b"\x00\x00\x00\x14ftypqt  ")]
+  let result = @audit.verify_bytes(input, input)
+  assert_eq(result.complete_byte_identical_pairs, 0)
+  assert_eq(result.unpaired_originals, ["O1"])
+  assert_true(result.review)
+  let plan = @audit.preview(result, ["O1"]).unwrap()
+  assert_eq(plan.decision, "block")
+}
+```
+
+该接口适合已经读入内存的媒体。若输入来自同一个底层文件，单凭两个字节缓冲区无法识别硬链接。大文件和要求检查文件身份的宿主请使用下方接口。
 
 ## 接入自己的读取器
 
