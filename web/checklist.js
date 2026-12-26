@@ -1,0 +1,102 @@
+// Only present the current MoonBit evidence. Selection affects the cleanup
+// preview, never this checklist. Resolve a jump by its unique O/B token.
+function locateEvidence(code) {
+  $('#list-dialog').close();
+  $('#query').value = '';
+  $('#filter').value = 'all';
+  const index = groups.findIndex(g =>
+    g.rows.some(row => row.code === code ||
+      row.id_role_candidates.some(name => backupCodes.get(name) === code)) ||
+    g.clues.some(c => c.backups.some(name => backupCodes.get(name) === code)));
+  page = index < 0 ? 0 : Math.floor(index / PAGE_SIZE);
+  renderGroups();
+  if (index < 0) $('#extra').open = true;
+  const target = $('.file input[value="'+code+'"]');
+  target.focus({preventScroll:true});
+  target.scrollIntoView({block:'center'});
+}
+
+function openChecklist() {
+  const {items,total_bytes,retry} = audit.checklist;
+  const codes = new Map(audit.files.map((row,i) => [row.source,'O'+(i+1)]));
+  const lookup = new Map(audit.files.map(row => [row.source,row]));
+  const total = BigInt(total_bytes).toLocaleString('zh-CN');
+  const summary = items.length ? items.length+' 个原件待补存，共 '+total+' 字节' :
+    '已配对原件中暂无确定的补存项';
+  const notes = [];
+  if (retry.length) notes.push(retry.length+' 个原件需重试。');
+  if (audit.unpaired_originals.length) notes.push(audit.unpaired_originals.length+' 个未成对原件未计入。');
+  if (audit.unresolved_backup.length) notes.push(audit.unresolved_backup.length+' 个备份文件无法识别或读取。');
+  notes.push('按当前扫描统计，不受预演影响。请另存到独立位置，避免覆盖，完成后重新核验。');
+  if (!demo && named) notes.push('导出将包含相对路径，仅供本地查看。');
+  $('#list-summary').textContent = summary;
+  $('#list-note').textContent = notes.join('');
+
+  const jump = (code,text) => {
+    const link = element('button','jump',text);
+    link.dataset.code = code;
+    link.onclick = () => locateEvidence(code);
+    return link;
+  };
+  function renderTask(row,retryOnly) {
+    const code = codes.get(row.source);
+    const task = element('div','task');
+    const heading = element('div','task-heading');
+    const label = element('bdi','',code+(code===row.source ? '' : '  '+row.source));
+    heading.append(icon(row.movie ? 'movie' : 'photo'),label,jump(code,'查看第 '+row.group+' 组'));
+    const reason = retryOnly ? '读取失败，请先重试' :
+      states[row.reason][0]+' · '+row.bytes.toLocaleString('zh-CN')+' 字节';
+    task.append(heading,element('p','',(row.movie?'视频':'静态图')+' · '+reason));
+    if (!retryOnly && row.occupied_by.length) {
+      const occupied = element('div','occupied');
+      occupied.append(icon('warning'),'同路径已有');
+      for (const name of row.occupied_by) {
+        const target = backupCodes.get(name);
+        const link = jump(target,target);
+        link.setAttribute('aria-label','查看冲突文件 '+target);
+        occupied.append(link);
+      }
+      occupied.append('请勿覆盖');
+      task.append(occupied);
+    }
+    return task;
+  }
+
+  const size = 6, length = items.length + retry.length;
+  let current = 0;
+  function showPage(n) {
+    current = n;
+    const tasks = $('#tasks');
+    tasks.replaceChildren();
+    for (let i=n*size;i<Math.min(length,(n+1)*size);i++) {
+      const retryOnly = i >= items.length;
+      tasks.append(renderTask(retryOnly ? lookup.get(retry[i-items.length]) : items[i],retryOnly));
+    }
+    $('#list-pages').hidden = length<=size;
+    $('#list-page').textContent = (n+1)+' / '+Math.ceil(length/size);
+    $('#list-prev').disabled = n===0;
+    $('#list-next').disabled = (n+1)*size>=length;
+    $('#list-dialog').scrollTop = 0;
+  }
+  $('#list-prev').onclick = () => showPage(current-1);
+  $('#list-next').onclick = () => showPage(current+1);
+  $('#export-list').onclick = () => {
+    // A filename cannot add lines or reverse surrounding report text.
+    const name = (code,label) => code===label ? code : code+' '+label.replace(
+      /[\x00-\x1f\x7f-\x9f\u2028-\u202e\u2066-\u2069]/gu,
+      c => '\\u'+c.charCodeAt(0).toString(16).padStart(4,'0'));
+    const lines = ['LivePair · 只读补备份清单',demo?'合成样例':'本地目录',summary,''];
+    for (const item of items) {
+      lines.push('第 '+item.group+' 组 · '+name(codes.get(item.source),item.source)+
+        ' · '+(item.movie?'视频':'静态图')+' · '+states[item.reason][0]+' · '+item.bytes+' 字节');
+      for (const label of item.occupied_by) {
+        lines.push('  同路径已有 '+name(backupCodes.get(label),label)+'。请勿覆盖。');
+      }
+    }
+    for (const label of retry) lines.push('请先重试 '+name(codes.get(label),label));
+    lines.push('',...notes,'编号仅适用于本次扫描。字节一致不能证明实况可播放。');
+    saveReport(lines.join('\n')+'\n','text/plain;charset=utf-8','checklist.txt');
+  };
+  showPage(0);
+  $('#list-dialog').showModal();
+}
