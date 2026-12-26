@@ -1,6 +1,28 @@
-# LivePair 清单文本
+# LivePair 核验报告、预演与补备份清单
 
-从 [audit 核验包](../audit/README.mbt.md) 的报告生成中文清单正文。该包只处理内存中的证据，不访问文件、终端或浏览器。将 `Ksuserkqy/livepair/audit` 和 `Ksuserkqy/livepair/report` 一起加入调用包的导入列表。
+从 [audit 核验包](../audit/README.mbt.md) 的报告生成中文核验结果、预演与补备份清单。该包只处理内存中的证据，不访问文件、终端或浏览器。将 `Ksuserkqy/livepair/audit` 和 `Ksuserkqy/livepair/report` 一起加入调用包的导入列表。
+
+## 逐行处理核验结果
+
+`write_audit` 和 `write_impact` 每次向回调传入一行，不附加换行符。传入 `println` 即可直接输出。也可以把回调接到自己的用户界面或测试断言上，无需拼接整份报告。
+
+```mbt check
+///|
+test "keep unverified inputs in an anonymous preview" {
+  let files = [("private/clip.mov", b"bad")]
+  let scan = @audit.verify_bytes(files, files)
+  let impact = @audit.preview(scan, ["O1"]).unwrap()
+  let lines = []
+  @report.write_audit(scan, line => lines.push(line))
+  @report.write_impact(impact, line => lines.push(line))
+  let text = lines.join("\n")
+  assert_true(text.contains("O1"))
+  assert_true(text.contains("阻止清理"))
+  assert_false(text.contains("private"))
+}
+```
+
+## 获取清单正文
 
 ```mbt check
 ///|

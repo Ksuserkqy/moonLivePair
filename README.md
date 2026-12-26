@@ -66,7 +66,7 @@ fn main {
 block
 ```
 
-把两组 `(相对文件名, Bytes)` 分别传给 `verify_bytes` 即可核对已有的内存文件。默认隐藏名称。处理大文件或硬链接时，请参考[分块读取和文件身份检查](audit/README.mbt.md)。[元数据包](metadata/README.md)可单独解析标识，[报告包](report/README.mbt.md)可生成只读清单。
+把两组 `(相对文件名, Bytes)` 分别传给 `verify_bytes` 即可核对已有的内存文件。默认隐藏名称。处理大文件或硬链接时，请参考[分块读取和文件身份检查](audit/README.mbt.md)。[元数据包](metadata/README.md)可单独解析标识。[报告包](report/README.mbt.md)可生成只读清单，或用 `@report.write_audit(scan, println)` 和 `@report.write_impact(plan, println)` 逐行输出核验和预演结果。
 
 ## 从源码运行
 
