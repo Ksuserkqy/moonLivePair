@@ -1,25 +1,46 @@
 ///|
-/// In-memory adapter for the small synthetic demonstration.
-struct Asset {
-  file : @audit.File
-  bytes : Bytes
-}
-
-///|
-fn asset(index : Int32, name : String, bytes : Bytes) -> Asset {
-  let file = @audit.identify(index, name, bytes.length(), (at, n) => {
-    bytes[at:at + n]
-  })
-  { file, bytes, }
-}
-
-///|
-fn verify(original : Array[Asset], backup : Array[Asset]) -> @audit.Report {
-  @audit.verify(original.map(x => x.file), backup.map(x => x.file), (a, b) => {
-    let left = original[a.index].bytes
-    let right = backup[b.index].bytes
-    @audit.compare_ranges(a.size, (at, n) => left[at:at + n], (at, n) => {
-      right[at:at + n]
+/// Parse metadata using short-lived handles. Replace names before they
+/// reach the report unless the user explicitly requests relative labels.
+fn inspect_tree(
+  tree : Tree,
+  prefix : String,
+  names : Bool,
+) -> Array[@audit.File] {
+  let files = []
+  for i, entry in tree.entries() {
+    let handle = entry.open_read()
+    let file = @audit.identify(i, entry.name(), entry.size(), (at, len) => {
+      handle.read(at, len)[:]
     })
+    let id = if handle.close() { file.id } else { Err(@audit.Unreadable) }
+    let name = if names { file.name } else { "\{prefix}\{i + 1}" }
+    files.push({ ..file, name, id, })
+  }
+  files
+}
+
+///|
+fn verify_trees(left : Tree, right : Tree, names : Bool) -> @audit.Report {
+  let original = inspect_tree(left, "O", names)
+  let backup = inspect_tree(right, "B", names)
+  @audit.verify(original, backup, (a, b) => {
+    let source = left.entries()[a.index]
+    let copy = right.entries()[b.index]
+    if source.shares_file(copy) {
+      return @audit.Shared
+    }
+    let x = source.open_read()
+    let y = copy.open_read()
+    let result = @audit.compare_ranges(a.size, (at, n) => x.read(at, n)[:], (
+      at,
+      n,
+    ) => y.read(at, n)[:])
+    let x_ok = x.close()
+    let y_ok = y.close()
+    if x_ok && y_ok {
+      result
+    } else {
+      @audit.ReadFailed
+    }
   })
 }
