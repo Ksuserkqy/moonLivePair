@@ -466,6 +466,33 @@ async function gridEvidence(page) {
   } finally { tmp.remove(); }
 }
 
+async function inspectKit(page,dir) {
+  const expected = JSON.parse(fs.readFileSync('fixtures/expected.json')).kit_heic;
+  for (const name of ['fixtures','heic']) {
+    const paths = ['original','backup'].map(side => path.resolve(dir,name,side));
+    await page.click('#local');
+    await page.setInputFiles('#input-a',paths[0]);
+    await page.setInputFiles('#input-b',paths[1]);
+    await page.click('#start');
+    await page.waitForSelector('#result');
+    if (name === 'fixtures') await page.click('#all');
+    else {
+      await page.click('#backup-leads');
+      await page.check('input[value="B5"]');
+    }
+    const result = await exported(page);
+    const reference = cli('--preview',name==='fixtures'?'originals':'B5',...paths);
+    assert.deepEqual(result.audit,reference.audit);
+    assert.deepEqual(result.preview,reference.preview);
+    if (name === 'heic') {
+      assert.deepEqual(result.audit.backup_only_groups,expected.backup_only_groups);
+      assert.equal(result.preview.decision,expected.preview_B5);
+    } else assert.deepEqual(result.preview.lost_roles,['O3','O6']);
+    assert.equal(result.redacted,true);
+  }
+  console.log('Both packaged directory exercises match the CLI.');
+}
+
 async function run() {
   const useShell = process.env.LIVEPAIR_BROWSER === 'chromium';
   const browser = await chromium.launch(useShell ? {headless:true} : {channel:'chrome',headless:true});
@@ -477,7 +504,9 @@ async function run() {
     page.on('pageerror',err => errors.push(err.message));
     page.on('console',msg => { if(msg.type() === 'error') errors.push(msg.text()); });
     page.on('request',r => { if (/^https?:/.test(r.url())) network.push(r.url()); });
-    await page.goto(pathToFileURL(path.resolve(process.argv[2] || '_build/LivePair.html')).href);
+    const kit = process.env.LIVEPAIR_KIT_DIR;
+    const html = process.argv[2] || (kit ? path.join(kit,'LivePair.html') : '_build/LivePair.html');
+    await page.goto(pathToFileURL(path.resolve(html)).href);
     await page.waitForSelector('#impact .issues');
     const demo = cli('--preview','originals');
     const web = await exported(page);
@@ -565,6 +594,7 @@ async function run() {
     await localPaths(page);
     await interruptedScan(page);
     await gridEvidence(page);
+    if (kit) await inspectKit(page,kit);
     assert.deepEqual(errors,[]);
     assert.deepEqual(network,[]);
     console.log('Offline browser passed: CLI parity, plans, filters, privacy, directory inputs, exports and 6 widths.');

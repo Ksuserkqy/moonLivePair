@@ -27,6 +27,7 @@ jobs:
           curl -fsSL --retry 3 https://cli.moonbitlang.com/install/unix.sh | bash
           echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
       - name: Verify MoonBit, Wasm GC and Node CLI
+        id: checks
         run: bash scripts/check.sh
       - name: Verify portable packages and embedded media on Native
         run: moon test audit metadata examples/memory --target native --deny-warn
@@ -37,6 +38,8 @@ jobs:
           git diff --exit-code --ignore-matching-lines="^// Generated .*, DON'T EDIT IT$" -- '*pkg.generated.mbti'
           test -z "$(git ls-files --others --exclude-standard -- '*pkg.generated.mbti')"
       - name: Check the offline file in Chromium
+        env:
+          LIVEPAIR_KIT_DIR: ${{ steps.checks.outputs.kit_dir }}
         run: |
           npm install --prefix "$RUNNER_TEMP/livepair-browser" --ignore-scripts --no-fund --no-audit playwright-core@1.62.1
           export NODE_PATH="$RUNNER_TEMP/livepair-browser/node_modules"
@@ -47,5 +50,12 @@ jobs:
         with:
           name: LivePair-offline
           path: _build/LivePair.html
+          if-no-files-found: error
+          retention-days: 30
+      - name: Save the verified demo kit with synthetic folders
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: LivePair-demo-kit
+          path: ${{ steps.checks.outputs.kit_dir }}
           if-no-files-found: error
           retention-days: 30
