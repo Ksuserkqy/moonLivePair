@@ -171,6 +171,8 @@ pub fn verify(
   let leads : Map[(Int32, Bool), Array[String]] = Map([])
   let unresolved_backup = []
   let unrelated_backup = []
+  let unmatched : Map[String, BackupOnlyGroup] = Map([])
+  let unmatched_order = []
   let backup_labels = []
   for i, input in backup {
     let file = if redact { { ..input, name: "B\{i+1}", } } else { input }
@@ -183,6 +185,18 @@ pub fn verify(
       Ok(id) => {
         guard by_id.get(id) is Some(group) else {
           unrelated_backup.push(file.name)
+          // An identifier absent from the source can still link two roles
+          // to investigate. Never use these entries as byte references.
+          let lead = unmatched.get_or_init(id, () => {
+            let lead = BackupOnlyGroup::{ photos: [], movies: [], }
+            unmatched_order.push(lead)
+            lead
+          })
+          if file.movie {
+            lead.movies.push(file.name)
+          } else {
+            lead.photos.push(file.name)
+          }
           continue
         }
         let originals = if file.movie { group.movies } else { group.photos }
@@ -205,6 +219,12 @@ pub fn verify(
         }
       }
     }
+  }
+  let backup_only_groups = unmatched_order.filter(lead => {
+    !lead.photos.is_empty() && !lead.movies.is_empty()
+  })
+  if !backup_only_groups.is_empty() {
+    review = true
   }
   let files = original.mapi((i, input) => {
     let file = if redact { { ..input, name: "O\{i+1}", } } else { input }
@@ -261,6 +281,7 @@ pub fn verify(
     recovery_clues,
     unresolved_backup,
     unrelated_backup,
+    backup_only_groups,
     checklist: checklist(original, backup, backup_labels, files, groups),
   }
 }
