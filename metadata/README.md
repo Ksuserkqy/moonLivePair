@@ -7,7 +7,8 @@
 ## 解析边界
 
 - JPEG 从 SOI 开始遍历至首个 SOS，要求存在尺寸非零的 SOF0 / SOF1 / SOF2 与长度一致的扫描头，且文件以 EOI 结束。仅处理一个 Exif APP1。TIFF 和 Apple MakerNote 分别识别 MM / II 字节序。偏移相对于各自头部，外部字段必须在其目录表之后。拒绝空 UUID、无终止符和重复字段。
-- HEIC 支持主品牌 heic / heix，主图为 hvc1 或 grid。要求 pitm、iinf、iref 版本 0，infe 版本 2，唯一 Exif 项须通过 cdsc 指向主图。iloc 版本 0 / 1 支持 0、4 或 8 字节宽的字段。Exif 和主图都需要非空单段，两者不得重叠。Exif 位于 mdat 内，主图也可使用 idat。暂不处理外部引用或分段项目，不验证 grid 的每一块图像。
+- HEIC 支持主品牌 heic / heix，主图为 hvc1 或 grid。要求 pitm、iinf、iref 版本 0，infe 版本 2，唯一 Exif 项须通过 cdsc 指向主图。iloc 版本 0 / 1 支持 0、4 或 8 字节宽的字段。Exif、主图和图块都需要非空单段，彼此不得重叠。Exif 和图块位于 mdat 内，主图也可使用 idat。暂不处理外部引用或分段项目。
+- [网格主图](grid.mbt)只支持版本 0 和 16 或 32 位非零输出尺寸。检查行列数与主图 dimg 引用数量，每个引用必须对应唯一、无保护的 hvc1 项，并且能在 iloc 定位。重复引用、嵌套网格及其他布局都需复核。该检查验证图块范围，未解码 HEVC 位流或核对每块像素。
 - MOV 要求 qt 主品牌、非空 mdat、带 vide 处理器的轨道和唯一电影级 meta。支持带或不带版本字段的 meta。按 mdta 键表的一基索引查找 UTF-8 类型的 data。不会在视频载荷或轨道级标签中搜索标识。
 - 偏移及文件大小上限为 2,147,483,647 字节。每层最多 4096 个 box，JPEG 最多检查 4096 个标记。解析器只检查定位所需结构，不保证整个文件符合格式标准。
 
@@ -18,7 +19,10 @@
 ```sh
 mkdir -p _build/probe
 sips -s format heic fixtures/original/IMG_001.JPG --out _build/probe/sample.heic
+sips -s format heic --resampleHeightWidth 1080 1600 fixtures/original/IMG_001.JPG --out _build/probe/large.heic
 ```
+
+第二条转换在本机生成了 [3 行 4 列的网格 HEIC](../fixtures/grid/synthetic-grid.heic)。主图描述符位于 idat，12 个图块分布在 mdat 中。其他系统版本可能选择不同编码布局。[跨后端测试](../examples/memory/main_wbtest.mbt)使用仓库固定样本，在保留 Exif 和文件长度的情况下逐项改变图块引用、尺寸、偏移和长度。即使两端都有相同的结构异常，核验也不应确认完整。
 
 ## 与 Apple 框架交叉核对
 
@@ -31,10 +35,10 @@ moon build --release
 node test/apple-check.mjs
 ```
 
-[系统框架测试](../test/AppleCheck.swift) 通过 ImageIO 读取原 JPG 和 HEIC 的 MakerApple 17，通过 AVFoundation 读取新 MOV 和临时重新导出的 MOV。随后用 LivePair 确认这对文件改名后仍能找到相同字节，替换为未重新导出的 JPG 和 MOV 则只能找到同标识候选。所有临时文件均来自仓库中的合成样例。
+[系统框架测试](../test/AppleCheck.swift) 通过 ImageIO 读取原 JPG 和两种 HEIC 的 MakerApple 17，检查网格图像的 1600 × 1080 尺寸，再通过 AVFoundation 读取新 MOV 和临时重新导出的 MOV。随后用 LivePair 确认这对文件改名后仍能找到相同字节，替换为未重新导出的 JPG 和 MOV 则只能找到同标识候选。所有临时文件均来自仓库中的合成样例。
 
 本机 macOS 27.3 的 AVFoundation 未把原样例 `moov/udta/meta` 中的标识作为 QuickTime 元数据返回。ffprobe 和 LivePair 可以读到该字段。AVFoundation 能读取重新导出后的 `moov/meta` 布局。这是配对字段与系统兼容性需要分别验证的一个实例，不代表设备拍摄或照片应用回放测试。
 
 ## 参考
 
-实现为独立编写的 MoonBit 代码，未移植第三方库。设计参考 [Apple 实况配对说明](https://developer.apple.com/documentation/avfoundation/avcapturephotosettings/livephotomoviemetadata)、[QuickTime 文件格式](https://developer.apple.com/documentation/quicktime-file-format)、[美国国会图书馆 HEIF 说明](https://www.loc.gov/preservation/digital/formats/fdd/fdd000525.shtml) 和 [ExifTool 的 Apple 标签定义](https://github.com/exiftool/exiftool/blob/master/lib/Image/ExifTool/Apple.pm)。
+实现为独立编写的 MoonBit 代码，未移植第三方库。设计参考 [Apple 实况配对说明](https://developer.apple.com/documentation/avfoundation/avcapturephotosettings/livephotomoviemetadata)、[QuickTime 文件格式](https://developer.apple.com/documentation/quicktime-file-format)、[美国国会图书馆 HEIF 说明](https://www.loc.gov/preservation/digital/formats/fdd/fdd000525.shtml) 和 [ExifTool 的 Apple 标签定义](https://github.com/exiftool/exiftool/blob/master/lib/Image/ExifTool/Apple.pm)。网格字段布局另对照了 [libheif 分块图像说明](https://github.com/strukturag/libheif/wiki/Reading-and-Writing-Tiled-Images)及其[网格描述符读取](https://github.com/strukturag/libheif/blob/master/libheif/image-items/grid.cc)。

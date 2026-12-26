@@ -17,6 +17,11 @@ options(
       "command": ":embed --binary --name motion -i $input -o $output",
     },
     {
+      "input": "../../fixtures/grid/synthetic-grid.heic",
+      "output": "grid.generated.mbt",
+      "command": ":embed --binary --name grid_still -i $input -o $output",
+    },
+    {
       "input": "../../fixtures/original/IMG_001.JPG",
       "output": "converted.generated.mbt",
       "command": ":embed --binary --name jpeg -i $input -o $output",

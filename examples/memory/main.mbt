@@ -33,10 +33,13 @@ fn main {
   let changed = [("renamed.mov", motion), ("photo.jpg", jpeg)]
   let intact = audit_buffers(source, copies)
   let different = audit_buffers(source, changed)
+  let tiled = [("grid.heic", grid_still), ("clip.mov", motion)]
+  let grid = audit_buffers(tiled, tiled)
   println("Renamed copies: \{intact.complete_byte_identical_pairs} complete")
   println(
     "Same ID, different still: \{different.complete_byte_identical_pairs} complete",
   )
+  println("12-tile HEIC: \{grid.complete_byte_identical_pairs} complete")
   if @audit.preview(intact, ["O1", "B1"]) is Some(plan) {
     println(
       "Exclude O1 and B1: \{plan.decision}, \{plan.split_groups.length()} split",

@@ -27,6 +27,13 @@ try {
   const reexport = audit('fixtures/original');
   assert.equal(reexport.original_pairs,1);
   assert.deepEqual(reexport.files.map(f => f.status),['bytes_changed','bytes_changed']);
+  const tiled = path.join(temporary.path,'grid');
+  fs.mkdirSync(tiled);
+  fs.copyFileSync('fixtures/grid/synthetic-grid.heic',path.join(tiled,'grid.heic'));
+  fs.copyFileSync(path.join(a,'direct.MOV'),path.join(tiled,'renamed.mov'));
+  const grid = audit(tiled);
+  assert.equal(grid.complete_byte_identical_pairs,0);
+  assert.deepEqual(grid.files.map(f => f.status),['exact','bytes_changed']);
   console.log('MoonBit recognized the Apple exports, rejected substitutions and confirmed renamed copies.');
 } finally {
   temporary.remove();

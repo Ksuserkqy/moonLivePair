@@ -60,6 +60,7 @@ test "reject every truncated prefix and short range read" {
   for
     path in [
       "original/IMG_001.JPG", "original/IMG_001.MOV", "formats/synthetic.heic", "formats/avfoundation.MOV",
+      "grid/synthetic-grid.heic",
     ] {
     let b = read_bytes("fixtures/" + path)
     assert_true(asset_id(path, b) is Some(_))

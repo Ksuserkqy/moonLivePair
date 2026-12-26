@@ -48,3 +48,60 @@ test "a large JPEG requires a readable end marker and skips the media payload" {
   assert_true(inspect_tail(b"\xff\x00").id is Err(@audit.Malformed))
   assert_true(inspect_tail(b"\xff").id is Err(@audit.Unreadable))
 }
+
+///|
+test "a 12-tile Apple HEIC needs every reference and extent, even for identical copies" {
+  fn audit_grid(input : Bytes, copy : Bytes) -> @audit.Report {
+    audit_buffers([("photo.heic", input), ("film.mov", motion)], [
+      ("different-name.heic", copy),
+      ("clip.mov", motion),
+    ])
+  }
+  let intact = audit_grid(grid_still, grid_still)
+  assert_eq(intact.complete_byte_identical_pairs, 1)
+  assert_false(intact.review)
+  // Fixed offsets are for fixtures/grid/synthetic-grid.heic only.
+  // Keep the Exif and the enclosing file size intact in every variant.
+  fn edit(at : Int32, replacement : Bytes) -> Bytes {
+    grid_still[:at].to_owned() +
+    replacement +
+    grid_still[at + replacement.length():].to_owned()
+  }
+  let changed = edit(1253, b"\x11")
+  let different = audit_grid(grid_still, changed)
+  assert_eq(different.complete_byte_identical_pairs, 0)
+  assert_true(different.files[0].status == @audit.BytesChanged)
+  for
+    broken in [
+      edit(455, b"free"), // no dimg link
+      edit(459, b"\x00\x0c"), // linked to a different item
+      edit(461, b"\xff\xff"), // excessive reference count
+      edit(463, b"\x00\x2a"), // no such item
+      edit(463, b"\x00\x02"), // duplicate tile
+      edit(463, b"\x00\x0d"), // grid refers to itself
+      edit(463, b"\x00\x0e"), // Exif cannot be a tile
+      edit(159, b"\x00\x01"), // protected tile
+      edit(841, b"\x01"), // unsupported grid version
+      edit(842, b"\x01"), // declared width needs a longer descriptor
+      edit(843, b"\x05"), // rows and references disagree
+      edit(845, b"\x00\x00"), // zero output width
+      edit(865, b"\x00\x20"), // missing location
+      edit(867, b"\x00\x01"), // unsupported tile construction
+      edit(869, b"\x00\x01"), // external reference
+      edit(873, b"\x7f\xff\xff\xff"), // outside file
+      edit(873, b"\x00\x00\x04\x51"), // overlaps Exif
+      edit(873, b"\x00\x00\x0b\x75"), // overlaps second tile
+      edit(873, b"\x00\x00\x00\x04"), // inside a header
+      edit(877, b"\x00\x00\x00\x00"), // empty extent
+      edit(877, b"\xff\xff\xff\xff"), // oversized extent
+    ] {
+    let both = audit_grid(broken, broken)
+    assert_eq(both.original_pairs, 0)
+    assert_eq(both.complete_byte_identical_pairs, 0)
+    assert_true(both.review)
+    let backup = audit_grid(grid_still, broken)
+    assert_eq(backup.original_pairs, 1)
+    assert_eq(backup.complete_byte_identical_pairs, 0)
+    assert_eq(backup.unresolved_backup.length(), 1)
+  }
+}

@@ -430,6 +430,42 @@ async function interruptedScan(page) {
   } finally { temporary.remove(); }
 }
 
+async function gridEvidence(page) {
+  const tmp = fs.mkdtempDisposableSync(path.join(tmpdir(),'livepair-tiled-'));
+  try {
+    const info = JSON.parse(fs.readFileSync('fixtures/expected.json')).format_cases.find(x => x.rows);
+    const grid = fs.readFileSync(path.join('fixtures',info.path));
+    const references = grid.indexOf('dimg');
+    assert.ok(references>0);
+    assert.equal(grid.readUInt16BE(references+6),info.rows*info.columns);
+    assert.ok(grid.includes(info.id));
+    for (const valid of [true,false]) {
+      const bytes = Buffer.from(grid);
+      if (!valid) bytes.writeUInt16BE(42,references+8);
+      const dirs = ['original','backup'].map(side => path.join(tmp.path,side+'-'+valid));
+      for (const dir of dirs) {
+        fs.mkdirSync(dir);
+        fs.writeFileSync(path.join(dir,'image.heic'),bytes);
+        fs.copyFileSync('fixtures/formats/avfoundation.MOV',path.join(dir,'movie.mov'));
+      }
+      await page.click('#local');
+      await page.setInputFiles('#input-a',dirs[0]);
+      await page.setInputFiles('#input-b',dirs[1]);
+      await page.click('#start');
+      const {audit} = await exported(page);
+      assert.deepEqual(audit,cli(...dirs).audit);
+      assert.equal(audit.complete_byte_identical_pairs,valid?1:0);
+      if (!valid) {
+        assert.equal(audit.files[0].status,'malformed');
+        assert.equal(audit.unresolved_backup.length,1);
+        assert.match(await page.textContent('#headline'),/未确认完整的原始配对/);
+      }
+    }
+    await page.click('#demo');
+    await page.waitForSelector('#impact .issues');
+  } finally { tmp.remove(); }
+}
+
 async function run() {
   const useShell = process.env.LIVEPAIR_BROWSER === 'chromium';
   const browser = await chromium.launch(useShell ? {headless:true} : {channel:'chrome',headless:true});
@@ -528,6 +564,7 @@ async function run() {
     await backupOnlyGroups(page);
     await localPaths(page);
     await interruptedScan(page);
+    await gridEvidence(page);
     assert.deepEqual(errors,[]);
     assert.deepEqual(network,[]);
     console.log('Offline browser passed: CLI parity, plans, filters, privacy, directory inputs, exports and 6 widths.');

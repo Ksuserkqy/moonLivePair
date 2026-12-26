@@ -50,10 +50,40 @@ test "iloc version 1 resolves the primary image relative to idat, not file offse
     b"\x00\x01\x00\x01\x00\x00\x00\x01\x00\x00\x00\x04\x00\x00\x00\x08" +
     b"\x00\x02\x00\x00\x00\x00\x00\x01\x00\x00\x00\x30\x00\x00\x00\x40",
   )
-  let (exif, image, inline) = locate(file, table, 2, 1, Some(idat))
-  assert_eq(exif.base, 48)
-  assert_eq(image.base, 164)
-  assert_true(inline)
+  let layout = locate(file, table, 2, 1, Some(idat))
+  assert_eq(layout.exif.base, 48)
+  assert_eq(layout.picture.base, 164)
+  assert_eq(layout.media.map(item => item.base), [48])
   assert_true(rejected(() => locate(file, table, 2, 1, None)))
   assert_true(rejected(() => locate(file, table, 2, 1, Some(idat.part(0, 10)))))
+}
+
+///|
+test "grid descriptor length and dimensions agree with its tile count" {
+  check_grid(memory(b"\x00\x00\x02\x03\x06\x40\x04\x38"), 12)
+  check_grid(memory(b"\x00\x01\x00\x01\x00\x01\x00\x00\x00\x00\x04\x38"), 2)
+  for
+    raw in [
+      b"\x00\x00\x00\x00\x00\x01\x00", b"\x00\x00\x00\x00\x00\x01\x00\x01\x00", b"\x00\x01\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00",
+      b"\x00\x02\x00\x00\x00\x01\x00\x01", b"\x00\x00\xff\xff\x00\x01\x00\x01",
+    ] {
+    assert_true(rejected(() => check_grid(memory(raw), 1)))
+  }
+}
+
+///|
+test "tile extents may be out of order but cannot span multiple media boxes" {
+  let f = memory(Bytes::make(128, 0))
+  let boxes = [
+    Box::{ kind: b"ftyp", body: f.part(8, 8), },
+    Box::{ kind: b"mdat", body: f.part(24, 16), },
+    Box::{ kind: b"mdat", body: f.part(48, 80), },
+  ]
+  check_media(boxes, [f.part(50, 78), f.part(24, 16), f.part(48, 2)])
+  assert_true(rejected(() => check_media(boxes, [f.part(24, 25)])))
+  assert_true(rejected(() => check_media(boxes, [f.part(40, 8)])))
+  assert_true(rejected(() => check_media(boxes, [f.part(8, 4)])))
+  assert_true(
+    rejected(() => check_media(boxes, [f.part(50, 3), f.part(49, 2)])),
+  )
 }
