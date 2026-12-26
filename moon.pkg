@@ -1,5 +1,9 @@
 import {
-  "Ksuserkqy/livepair/metadata",
+  "Ksuserkqy/livepair/audit",
 }
+
+import {
+  "Ksuserkqy/livepair/metadata",
+} for "wbtest"
 
 pkgtype(kind: "executable")

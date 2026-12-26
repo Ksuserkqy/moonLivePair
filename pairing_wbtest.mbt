@@ -2,10 +2,19 @@
 test "three source pairs, one preserved" {
   let a = scan("original")
   let b = scan("backup")
-  assert_eq(count_preserved(a, a), 3)
-  assert_eq(count_preserved(a, b), 1)
-  assert_eq(status(a[2], b), "未找到对应文件")
-  assert_eq(status(a[5], b), "标识相同但内容已变")
+  assert_eq(verify(a, a).complete_byte_identical_pairs, 3)
+  let report = verify(a, b)
+  assert_eq(report.complete_byte_identical_pairs, 1)
+  assert_eq(report.original_pairs, 3)
+  assert_true(report.groups[0].complete && report.groups[0].review)
+  assert_eq(report.files[0].exact_copies, ["IMG_001.JPG", "IMG_002.JPG"])
+  assert_true(report.files[2].status == Missing)
+  assert_true(report.files[5].status == BytesChanged)
+}
+
+///|
+fn asset_id(name : String, bytes : Bytes) -> String? {
+  asset(0, name, bytes).file.id.to_option()
 }
 
 ///|
@@ -18,13 +27,9 @@ test "ignore absent metadata" {
 test "renaming is harmless but matching filenames do not prove identity" {
   let a = scan("original")
   let b = scan("backup")
-  let first = a[1]
-  assert_true(b.any(x => x.name == first.name && x.id != first.id))
-  assert_true(
-    b.any(x => {
-      x.name != first.name && x.id == first.id && x.bytes == first.bytes
-    }),
-  )
+  let first = a[1].file
+  assert_true(b.any(x => x.file.name == first.name && x.file.id != first.id))
+  assert_eq(verify(a, b).files[1].exact_copies, ["renamed.MOV"])
 }
 
 ///|
@@ -42,17 +47,12 @@ test "macOS HEIC and JPEG share a UUID but cannot replace each other's bytes" {
   assert_eq(asset_id("a.HeIc", heic), id)
   assert_eq(asset_id("a.jpeg", jpg), id)
   assert_eq(asset_id("a.mov", heic), None)
-  let source = Asset::{ name: "a.heic", movie: false, id, bytes: heic, }
+  let source = asset(0, "a.heic", heic)
   let changed = patch(heic, heic.length() - 1, b"\x00")
   assert_eq(asset_id("b.heic", changed), id)
-  assert_eq(
-    status(source, [{ ..source, bytes: changed, }]),
-    "标识相同但内容已变",
-  )
-  assert_eq(
-    status(source, [{ ..source, bytes: jpg, }]),
-    "标识相同但内容已变",
-  )
+  for other in [asset(0, "b.heic", changed), asset(0, "c.jpg", jpg)] {
+    assert_true(verify([source], [other]).files[0].status == BytesChanged)
+  }
 }
 
 ///|

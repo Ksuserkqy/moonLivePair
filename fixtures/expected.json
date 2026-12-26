@@ -72,5 +72,29 @@
       "id": "01900000-0000-4100-8000-000000000001",
       "same_bytes_as_original_jpeg": false
     }
+  ],
+  "review": true,
+  "groups": [
+    {
+      "number": 1,
+      "photos": 1,
+      "movies": 1,
+      "complete": true,
+      "review": true
+    },
+    {
+      "number": 2,
+      "photos": 1,
+      "movies": 1,
+      "complete": false,
+      "review": true
+    },
+    {
+      "number": 3,
+      "photos": 1,
+      "movies": 1,
+      "complete": false,
+      "review": true
+    }
   ]
 }

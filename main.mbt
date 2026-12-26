@@ -1,11 +1,72 @@
 ///|
-fn main {
-  let a = scan("original")
-  let b = scan("backup")
-  for s in a {
-    println("\{s.name}  \{status(s,b)}")
+fn describe(status : @audit.Status) -> String {
+  match status {
+    Exact => "原始字节一致"
+    Missing => "未找到同标识、同角色的文件"
+    BytesChanged => "标识相同但内容已变"
+    NoIdentifier => "缺少配对标识"
+    Malformed => "元数据结构异常"
+    Unsupported => "布局或大小暂不支持"
+    Ambiguous => "标识或原件角色有歧义"
+    Unreadable => "读取失败，无法核验"
+    SameFile => "指向同一文件，不计作副本"
+  }
+}
+
+///|
+fn print_report(report : @audit.Report) -> Unit {
+  println("LivePair · 只读核验")
+  println(
+    "原始目录 \{report.original_files} 个文件，备份目录 \{report.backup_files} 个文件。",
+  )
+  println(
+    "完整保留原始字节的组合有 \{report.complete_byte_identical_pairs} 组，原始配对共 \{report.original_pairs} 组。",
+  )
+  for group in report.groups {
+    let result = if group.complete { "字节完整" } else { "未确认完整" }
+    let warning = if group.review { " · 需复核" } else { "" }
+    println(
+      "第 \{group.number} 组（\{group.photos} 图 / \{group.movies} 视频）  \{result}\{warning}",
+    )
+  }
+  for row in report.files {
+    let group = if row.group == 0 { "未分组" } else { "#\{row.group}" }
+    println("  \{group} \{row.source}  \{describe(row.status)}")
+    if !row.exact_copies.is_empty() {
+      println("     相同副本  \{row.exact_copies.join("、")}")
+    }
+    if !row.changed_copies.is_empty() {
+      println("     字节不同  \{row.changed_copies.join("、")}")
+    }
+    if !row.shared_files.is_empty() {
+      println("     与原件共用文件  \{row.shared_files.join("、")}")
+    }
+    if !row.unreadable.is_empty() {
+      println("     读取失败  \{row.unreadable.join("、")}")
+    }
+    if row.id_role_candidates.length() > 1 {
+      println(
+        "     同标识同角色有 \{row.id_role_candidates.length()} 个候选，请复核。",
+      )
+    }
+  }
+  if report.original_files == 0 {
+    println("未发现可核验的原件，请检查输入目录和格式。")
+  }
+  if !report.unrelated_backup.is_empty() {
+    println(
+      "另有 \{report.unrelated_backup.length()} 个备份文件的标识不在原始目录中。",
+    )
+  }
+  for item in report.unresolved_backup {
+    println("  备份待复核  \{item.name}  \{describe(item.status)}")
   }
   println(
-    "两端分别有 \{a.length()} 和 \{b.length()} 个文件。完整保留原件的组合有 \{count_preserved(a,b)} 组。",
+    "仅核验配对字段和文件字节，未验证实况播放。请保留原件。",
   )
+}
+
+///|
+fn main {
+  print_report(verify(scan("original"), scan("backup")))
 }

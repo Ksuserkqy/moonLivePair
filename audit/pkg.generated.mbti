@@ -1,0 +1,90 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "Ksuserkqy/livepair/audit"
+
+import {
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn compare_ranges(Int32, (Int32, Int32) -> BytesView, (Int32, Int32) -> BytesView) -> Comparison
+
+pub fn identify(Int32, String, Int32, (Int32, Int32) -> BytesView) -> File
+
+pub fn verify(Array[File], Array[File], (File, File) -> Comparison) -> Report
+
+// Errors
+
+// Types and methods
+pub(all) enum Comparison {
+  Identical
+  Different
+  ReadFailed
+  Shared
+}
+
+#derive(@json.ToJson)
+pub(all) struct Evidence {
+  source : String
+  movie : Bool
+  group : Int32
+  status : Status
+  id_role_candidates : Array[String]
+  exact_copies : Array[String]
+  changed_copies : Array[String]
+  unreadable : Array[String]
+  shared_files : Array[String]
+}
+
+pub(all) struct File {
+  index : Int32
+  name : String
+  movie : Bool
+  size : Int32
+  id : Result[String, Status]
+}
+
+#derive(@json.ToJson)
+pub(all) struct Group {
+  number : Int32
+  photos : Int32
+  movies : Int32
+  complete : Bool
+  review : Bool
+}
+
+#derive(@json.ToJson)
+pub(all) struct Report {
+  original_files : Int32
+  backup_files : Int32
+  original_pairs : Int32
+  complete_byte_identical_pairs : Int32
+  review : Bool
+  files : Array[Evidence]
+  groups : Array[Group]
+  unresolved_backup : Array[Unresolved]
+  unrelated_backup : Array[String]
+}
+
+#derive(Eq)
+pub(all) enum Status {
+  Exact
+  Missing
+  BytesChanged
+  NoIdentifier
+  Malformed
+  Unsupported
+  Ambiguous
+  Unreadable
+  SameFile
+}
+pub impl @json.ToJson for Status
+
+#derive(@json.ToJson)
+pub(all) struct Unresolved {
+  name : String
+  status : Status
+}
+
+// Type aliases
+
+// Traits

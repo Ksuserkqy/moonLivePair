@@ -13,9 +13,7 @@ fn scan(dir : String) -> Array[Asset] {
   let result = []
   for name in files(folder) {
     let bytes = read_bytes(folder + "/" + name)
-    let movie = name.to_upper().has_suffix(".MOV")
-    let id = asset_id(name, bytes)
-    result.push(Asset::{ name, movie, id, bytes, })
+    result.push(asset(result.length(), name, bytes))
   }
   result
 }
