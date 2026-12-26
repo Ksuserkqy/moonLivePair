@@ -1,6 +1,7 @@
 ///|
 /// Moon embeds the synthetic files at build time. No filesystem at runtime.
 fn main {
+  let { still, motion, jpeg, grid_still, } = @media.samples()
   let source = [("photo.heic", still), ("clip.mov", motion)]
   let copies = [("renamed.mov", motion), ("copy.HEIC", still)]
   let changed = [("renamed.mov", motion), ("photo.jpg", jpeg)]

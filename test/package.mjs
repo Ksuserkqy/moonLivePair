@@ -74,15 +74,20 @@ function runConsumer(folder) {
   writeFileSync(join(app,'main.mbt'),blocks[1][1]);
   const expected = example.match(/^```text\n([\s\S]+?)^```$/m)[1].trim();
 
-  // Also test positive evidence. Copy only the example and its four
-  // reviewed inputs. No library implementation is copied into the app.
+  // The synthetic inputs are local to the consumer. Leave the library
+  // imports intact so all three packages come from the dependency.
   mkdirSync(join(app,'memory'));
-  for (const file of ['main.mbt','main_wbtest.mbt','metadata_wbtest.mbt','moon.pkg']) {
-    copyFileSync('examples/memory/'+file,join(app,'memory',file));
+  copyFileSync('examples/memory/main.mbt',join(app,'memory','main.mbt'));
+  writeFileSync(join(app,'memory','moon.pkg'), read('examples/memory/moon.pkg')
+    .replace(name+'/test/media','demo/backup_check/test/media'));
+  const media = join(app,'test','media');
+  mkdirSync(media,{recursive:true});
+  for (const file of ['samples.mbt','pairing_wbtest.mbt','metadata_wbtest.mbt','moon.pkg']) {
+    copyFileSync('test/media/'+file,join(media,file));
   }
   for (const file of ['formats/synthetic.heic','formats/avfoundation.MOV',
     'grid/synthetic-grid.heic','original/IMG_001.JPG']) {
-    const dest = join(folder,'fixtures',file);
+    const dest = join(app,'fixtures',file);
     mkdirSync(dirname(dest),{recursive:true});
     copyFileSync('fixtures/'+file,dest);
   }
@@ -92,7 +97,7 @@ function runConsumer(folder) {
     assert.equal(moon(app,'run','memory','--target',target),output);
     console.log('Verified '+reference+' README and embedded examples on '+target+'.');
   }
-  moon(app,'test','memory','--target','wasm-gc','--deny-warn');
+  moon(app,'test','test/media','--target','wasm-gc','--deny-warn');
 }
 
 const temp = mkdtempDisposableSync(join(tmpdir(),'livepair-consumer-'));
