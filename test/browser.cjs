@@ -32,6 +32,7 @@ async function checklistText(page) {
 async function checkListView(page) {
   await page.selectOption('#filter','complete');
   await page.click('#show-list');
+  assert.ok(await page.isHidden('#path-consent'));
   assert.match(await page.textContent('#list-summary'),/2 个原件待补存，共 9,240 字节/);
   assert.equal(await page.locator('.task').count(),2);
   for (const w of [1440,390,320]) {
@@ -131,6 +132,7 @@ async function mixedDirectory(page) {
     assert.match(await page.textContent('#unpaired'),/25 个未成对原件/);
     await page.click('#show-list');
     assert.match(await page.textContent('#list-summary'),/暂无确定/);
+    assert.ok(await page.isHidden('#path-consent'));
     assert.match(await page.textContent('#list-note'),/25 个未成对原件未计入/);
     await page.keyboard.press('Escape');
     await noOverflow(page,320);
@@ -190,6 +192,7 @@ async function largeChecklist(page) {
     assert.equal(await page.textContent('#list-count'),'50');
     assert.equal(await page.locator('.task').count(),6);
     assert.match(await page.textContent('#list-note'),/相对路径/);
+    assert.ok(await page.isHidden('#path-consent'));
     assert.ok(await page.locator('#list-dialog').evaluate(el => el.scrollWidth<=el.clientWidth));
     await page.click('.jump[data-code="B1"]');
     assert.equal(await page.locator(':focus').inputValue(),'B1');
@@ -207,6 +210,38 @@ async function largeChecklist(page) {
     await page.click('#demo');
     await page.waitForSelector('#impact .issues');
     assert.doesNotMatch(await page.textContent('body'),/长文件名/);
+  } finally { temporary.remove(); }
+}
+
+async function localPaths(page) {
+  const temporary = fs.mkdtempDisposableSync(path.join(tmpdir(),'livepair-labels-'));
+  try {
+    const folders = ['left-root','right-root'].map(s => path.join(temporary.path,s));
+    const nested = '单独目录';
+    for (const folder of folders) fs.mkdirSync(path.join(folder,nested),{recursive:true});
+    const file = '<i>secret\u202e';
+    fs.copyFileSync('fixtures/original/IMG_001.JPG',path.join(folders[0],nested,file+'.JPG'));
+    fs.copyFileSync('fixtures/original/IMG_001.MOV',path.join(folders[0],nested,'movie.mov'));
+    fs.writeFileSync(path.join(folders[1],nested,file+'.jpg'),'');
+    await page.click('#local');
+    await page.setInputFiles('#input-a',folders[0]);
+    await page.setInputFiles('#input-b',folders[1]);
+    await page.click('#start');
+    await page.click('#show-list');
+    await page.check('#reveal-paths');
+    const visible = await page.textContent('#tasks');
+    assert.ok(visible.includes('单独目录/<i>secret\\u202e.JPG'));
+    assert.ok(visible.includes('单独目录/<i>secret\\u202e.jpg'));
+    assert.doesNotMatch(visible,/left-root|right-root|\u202e/);
+    assert.equal(await page.locator('#tasks i').count(),0);
+    assert.doesNotMatch(await checklistText(page),/secret|单独目录|movie/);
+    await page.click('.jump[data-code="B1"]');
+    await page.waitForSelector('#tasks:empty',{state:'attached'});
+    assert.equal(await page.locator(':focus').inputValue(),'B1');
+    assert.doesNotMatch(await page.textContent('body'),/secret|单独目录/);
+    assert.doesNotMatch(JSON.stringify(await exported(page)),/secret|单独目录/);
+    await page.click('#demo');
+    await page.waitForSelector('#impact .issues');
   } finally { temporary.remove(); }
 }
 
@@ -330,6 +365,25 @@ async function run() {
     const redacted = await checklistText(page);
     assert.doesNotMatch(redacted,/IMG_|01900000|renamed/);
     assert.match(redacted,/同路径已有 B3/);
+    assert.doesNotMatch(await page.textContent('#tasks'),/IMG_/);
+    assert.ok(!await page.isChecked('#reveal-paths'));
+    await page.check('#reveal-paths');
+    assert.match(await page.textContent('.task:first-child .task-heading'),/O3\s+IMG_002.JPG/);
+    assert.equal(await page.textContent('.task:last-child .occupied bdi'),'B5 IMG_003.MOV');
+    assert.equal(await checklistText(page),redacted);
+    await noOverflow(page,320);
+    assert.ok(await page.locator('#list-dialog').evaluate(el => el.scrollWidth<=el.clientWidth));
+    await page.screenshot({path:'_build/private-paths-320.png'});
+    await page.uncheck('#reveal-paths');
+    assert.doesNotMatch(await page.textContent('#tasks'),/IMG_/);
+    await page.check('#reveal-paths');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#tasks:empty',{state:'attached'});
+    assert.doesNotMatch(await page.textContent('#result'),/IMG_002.JPG/);
+    assert.deepEqual(await exported(page),local);
+    await page.click('#show-list');
+    assert.ok(!await page.isChecked('#reveal-paths'));
+    assert.doesNotMatch(await page.textContent('#tasks'),/IMG_/);
     await page.click('#close-list');
     await page.fill('#query','B6');
     assert.equal(await page.locator('.group').count(),1);
@@ -343,6 +397,7 @@ async function run() {
     await page.waitForSelector('#impact .issues');
     await mixedDirectory(page);
     await largeChecklist(page);
+    await localPaths(page);
     await interruptedScan(page);
     assert.deepEqual(errors,[]);
     assert.deepEqual(network,[]);

@@ -102,6 +102,10 @@
 <dialog id="list-dialog" aria-labelledby="list-title" aria-describedby="list-summary">
   <div class="plan-top"><h2 id="list-title"><svg aria-hidden="true" class="icon"><use href="#list"/></svg>补备份清单</h2><button id="close-list" aria-label="关闭清单" autofocus><svg aria-hidden="true" class="icon"><use href="#close"/></svg></button></div>
   <p id="list-summary"></p>
+  <label id="path-consent" class="consent" hidden>
+    <input type="checkbox" id="reveal-paths" autocomplete="off">
+    <span>临时显示相对路径<small>仅在清单中显示，关闭后隐藏。导出仍使用编号。</small></span>
+  </label>
   <div id="tasks"></div>
   <div id="list-pages" hidden>
     <button id="list-prev">上一页</button><span id="list-page" aria-live="polite"></span><button id="list-next">下一页</button>
@@ -122,6 +126,7 @@
   <p>O 代表原件，B 代表备份。勾选表示假设移除。先试移除全部原件，再试拆分第 1 组。预演只计算已经核验的相同字节，未识别文件不算副本。</p>
   <h3>查看补备份清单</h3>
   <p>清单来自实际扫描，不受预演勾选的影响。点击组号或同路径文件编号可定位到明细。冲突提示只检查已扫描媒体，请另存到独立位置并重新核验。</p>
+  <p>本地目录默认用编号表示文件。可在清单内临时查看路径，关闭后会隐藏，导出仍匿名。只有在选择目录时主动勾选包含相对路径，报告才会带上文件名。</p>
   <p>在初始合成样例中，可以模拟按清单补齐副本。页面只在内存中加入合成文件，重新核验并预演移除全部原件。点击“还原样例”可重新开始。</p>
   <h3>本地核验范围</h3>
   <p>只读浏览器提供的文件。单个文件须小于 2 GiB。缺少配对字段、超出支持布局或读取失败时需人工复核。浏览器无法可靠检查硬链接、目录嵌套或扫描期间的变化。</p>
