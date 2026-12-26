@@ -213,6 +213,74 @@ async function largeChecklist(page) {
   } finally { temporary.remove(); }
 }
 
+async function extraBackups(page) {
+  const tmp = fs.mkdtempDisposableSync(path.join(tmpdir(),'livepair-extras-'));
+  try {
+    const folders = ['left','right'].map(side => path.join(tmp.path,side));
+    for (const dir of folders) fs.mkdirSync(dir);
+    const [left,right] = folders;
+    fs.copyFileSync('fixtures/original/IMG_001.JPG',path.join(left,'final.jpg'));
+    fs.copyFileSync('fixtures/original/IMG_001.MOV',path.join(left,'final.mov'));
+    for (let i=1;i<=240;i++) fs.writeFileSync(path.join(right,String(i).padStart(3,'0')+'.mov'),'');
+    fs.copyFileSync('fixtures/original/IMG_002.JPG',path.join(right,'another.jpg'));
+    fs.writeFileSync(path.join(right,'final.jpg'),'');
+    fs.copyFileSync(path.join(left,'final.mov'),path.join(right,'final.mov'));
+    await page.click('#local');
+    await page.setInputFiles('#input-a',left);
+    await page.setInputFiles('#input-b',right);
+    await page.check('#names');
+    await page.click('#start');
+    const initial = await exported(page);
+    assert.deepEqual(initial.audit,cli('--show-names',...folders).audit);
+    assert.equal(initial.audit.unresolved_backup.length,241);
+    assert.deepEqual(initial.audit.unrelated_backup,['another.jpg']);
+    assert.match(await page.textContent('#extra summary'),/242/);
+    assert.equal(await page.locator('#extra input').count(),0);
+    await page.click('#extra summary');
+    await page.waitForSelector('#extra input');
+    assert.equal(await page.locator('#extra input').count(),24);
+    await page.check('#extra input[value="B1"]');
+    await page.click('#extra-next');
+    assert.equal(await page.textContent('#extra-page'),'2 / 11');
+    await page.check('#extra input[value="B25"]');
+    await page.click('#extra-prev');
+    assert.ok(await page.isChecked('#extra input[value="B1"]'));
+    await page.click('#extra summary');
+    await page.waitForSelector('#extra-rows:empty',{state:'attached'});
+    await page.fill('#query','b24');
+    assert.equal(await page.locator('#extra input').count(),1);
+    assert.equal(await page.inputValue('#extra input'),'B24');
+    assert.ok(await page.isHidden('.no-data'));
+    await page.fill('#query','ANOTHER');
+    assert.equal(await page.inputValue('#extra input'),'B241');
+    assert.match(await page.textContent('#extra-rows'),/未参与比较/);
+    await page.fill('#query','');
+    await page.selectOption('#filter','extra');
+    assert.equal(await page.locator('#rows .file').count(),0);
+    assert.equal(await page.textContent('#extra-page'),'1 / 11');
+    await noOverflow(page,320);
+    await page.selectOption('#filter','complete');
+    assert.ok(await page.isHidden('#extra'));
+    await page.click('#show-list');
+    await page.click('.jump[data-code="B242"]');
+    assert.equal(await page.textContent('#extra-page'),'11 / 11');
+    assert.equal(await page.locator('#extra input').count(),2);
+    assert.equal(await page.locator(':focus').inputValue(),'B242');
+    assert.ok(await page.isDisabled('#extra-next'));
+    assert.deepEqual((await exported(page)).preview.unverified_backups,['001.mov','025.mov']);
+    await page.click('#clear');
+    await page.fill('#query','B1');
+    assert.ok(!await page.isChecked('#extra input[value="B1"]'));
+    await page.fill('#query','B243');
+    assert.equal(await page.locator('.group').count(),1);
+    assert.ok(await page.isHidden('#extra'));
+    await page.click('#demo');
+    await page.waitForSelector('#impact .issues');
+    assert.equal(await page.locator('#extra input').count(),0);
+    assert.doesNotMatch(await page.textContent('#result'),/another\.jpg|final\.mov/);
+  } finally { tmp.remove(); }
+}
+
 async function localPaths(page) {
   const temporary = fs.mkdtempDisposableSync(path.join(tmpdir(),'livepair-labels-'));
   try {
@@ -397,6 +465,7 @@ async function run() {
     await page.waitForSelector('#impact .issues');
     await mixedDirectory(page);
     await largeChecklist(page);
+    await extraBackups(page);
     await localPaths(page);
     await interruptedScan(page);
     assert.deepEqual(errors,[]);

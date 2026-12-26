@@ -9,8 +9,8 @@ function locateEvidence(code) {
       row.id_role_candidates.some(name => backupCodes.get(name) === code)) ||
     g.clues.some(c => c.backups.some(name => backupCodes.get(name) === code)));
   page = index < 0 ? 0 : Math.floor(index / PAGE_SIZE);
-  renderGroups();
-  if (index < 0) $('#extra').open = true;
+  extraPage = 0;
+  renderGroups(index < 0 ? code : null);
   const target = $('.file input[value="'+code+'"]');
   target.focus({preventScroll:true});
   target.scrollIntoView({block:'center'});
