@@ -8,6 +8,7 @@ const workerURL = URL.createObjectURL(new Blob([assets.worker],{type:'text/javas
 const iconNS = 'http://www.w3.org/2000/svg';
 const PAGE_SIZE = 24;
 let worker, demo = true, audit, impact, serial = 0, page = 0;
+let simulation = null;
 let skipped = 0, named = false, ready = false;
 let groups = [], chosen = new Set(), backupCodes = new Map();
 const inputs = ['a','b'];
@@ -38,6 +39,7 @@ function stop() {
   worker = null;
   ready = false;
   audit = impact = null;
+  simulation = null;
   groups = [];
   chosen.clear();
   backupCodes.clear();
@@ -80,6 +82,21 @@ function runDemo() {
   named = true;
   run(demoFiles('original'),demoFiles('backup'));
 }
+function recheckDemo() {
+  if (!demo || simulation || !audit?.checklist.items.length) return;
+  // No local FileList, file handles or writes. Build an independent set of
+  // synthetic copies, keep the conflicting originals and rescan via MoonBit.
+  const original = demoFiles('original');
+  const backup = demoFiles('backup');
+  const planned = new Set(audit.checklist.items.map(item => item.source));
+  const additions = original.filter(x => planned.has(x.label)).map(({label,file}) =>
+    ({label:'补存/'+label,file:new File([file],label)}));
+  const trial = {
+    before_complete_pairs:audit.complete_byte_identical_pairs,
+    added_backups:additions.map(x => x.label),
+  };
+  run(original,backup.concat(additions),trial);
+}
 function readDirectory(side) {
   const files = Array.from($('#input-'+side).files);
   const result = [], labels = new Set();
@@ -113,8 +130,9 @@ function runLocal() {
     run(a.files,b.files);
   } catch { fail('无法读取目录。请改用支持目录选择的桌面浏览器或命令行。'); }
 }
-function run(original,backup) {
+function run(original,backup,trial = null) {
   stop();
+  simulation = trial;
   show('loading');
   $('#phase').textContent = '正在读取配对字段…';
   $('progress').removeAttribute('value');
@@ -250,7 +268,16 @@ function presentReport() {
   $('#change').hidden = demo;
   $('#split').hidden = !demo;
   $('#query').hidden = demo;
-  $('#summary').textContent = (demo ? '合成样例' : '本地目录')+' · 原始文件 '+audit.original_files+' 个，备份文件 '+audit.backup_files+' 个';
+  $('#summary').textContent = (simulation ? '合成样例 · 模拟补齐后' : demo ? '合成样例' : '本地目录')+
+    ' · 原始文件 '+audit.original_files+' 个，备份文件 '+audit.backup_files+' 个';
+  $('#trial').hidden = !simulation;
+  if (simulation) {
+    const review = audit.groups.filter(g => g.review).map(g => g.number);
+    $('#trial-title').textContent = '模拟补齐后，字节完整组从 '+simulation.before_complete_pairs+
+      ' 增至 '+audit.complete_byte_identical_pairs;
+    $('#trial-detail').textContent = '仅在内存中新增 '+simulation.added_backups.length+' 份合成副本，未覆盖任何文件。'+
+      (review.length ? '第 '+review.join('、')+' 组仍需复核。' : '');
+  }
   $('#qualification').hidden = demo;
   $('#qualification').textContent = (audit.unresolved_backup.length ?
     '有 '+audit.unresolved_backup.length+' 个备份文件无法识别或读取，请展开明细末尾的备份列表。' : '') +
@@ -365,13 +392,14 @@ function download() {
   if (!ready) return;
   const report = {schema_version:1,host:'browser',demo,redacted:!named,skipped_files:skipped,
     skipped_links:null,identity_checked:false,review:true,audit,preview:impact};
+  if (simulation) report.simulation = simulation;
   saveReport(JSON.stringify(report,null,2),'application/json','json');
 }
 function saveReport(contents,type,suffix) {
   const url = URL.createObjectURL(new Blob([contents],{type}));
   const link = element('a');
   link.href = url;
-  link.download = 'LivePair-' + (demo ? 'demo' : 'local') + '.' + suffix;
+  link.download = 'LivePair-' + (simulation ? 'demo-simulation' : demo ? 'demo' : 'local') + '.' + suffix;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url),1000);
 }
@@ -410,6 +438,8 @@ $('#split').onclick = () => choose(['O1','B6']);
 $('#clear').onclick = () => choose([]);
 $('#export').onclick = download;
 $('#show-list').onclick = openChecklist;
+$('#recheck').onclick = recheckDemo;
+$('#reset-demo').onclick = runDemo;
 $('#close-list').onclick = () => $('#list-dialog').close();
 $('#list-dialog').onclose = () => {
   if ($('#list-dialog').open) return;

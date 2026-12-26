@@ -29,6 +29,10 @@ function openChecklist() {
   if (audit.unresolved_backup.length) notes.push(audit.unresolved_backup.length+' 个备份文件无法识别或读取。');
   notes.push('按当前扫描统计，不受预演影响。请另存到独立位置，避免覆盖，完成后重新核验。');
   if (!demo && named) notes.push('导出将包含相对路径，仅供本地查看。');
+  const canRecheck = demo && !simulation && items.length>0;
+  $('#recheck').hidden = !canRecheck;
+  if (canRecheck) notes.push('可在内存中模拟补齐合成样例，重新核验全部原件。');
+  if (simulation) notes.unshift('当前为合成样例的模拟补齐结果。');
   $('#list-summary').textContent = summary;
   $('#list-note').textContent = notes.join('');
 
@@ -85,7 +89,7 @@ function openChecklist() {
     const name = (code,label) => code===label ? code : code+' '+label.replace(
       /[\x00-\x1f\x7f-\x9f\u2028-\u202e\u2066-\u2069]/gu,
       c => '\\u'+c.charCodeAt(0).toString(16).padStart(4,'0'));
-    const lines = ['LivePair · 只读补备份清单',demo?'合成样例':'本地目录',summary,''];
+    const lines = ['LivePair · 只读补备份清单',simulation?'合成样例 · 模拟补齐后':demo?'合成样例':'本地目录',summary,''];
     for (const item of items) {
       lines.push('第 '+item.group+' 组 · '+name(codes.get(item.source),item.source)+
         ' · '+(item.movie?'视频':'静态图')+' · '+states[item.reason][0]+' · '+item.bytes+' 字节');

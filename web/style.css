@@ -211,6 +211,11 @@ dialog p + p, #legal { margin-top:14px }
 #list-dialog { width:min(94%,610px); max-height:90vh; overscroll-behavior:contain }
 #list-summary { font-size:1rem; color:var(--ink); font-weight:560; margin:12px 0 18px }
 #list-note { margin:16px 0; font-size:.86rem }
+#list-dialog .actions { justify-content:space-between }
+#trial { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; margin-bottom:18px; padding:15px 18px; background:var(--tint); border-radius:12px; color:#303778 }
+#trial h2 { font-size:1rem }
+#trial p { font-size:.87rem; margin-top:3px }
+#trial button { flex:none; color:var(--brand) }
 .task { border-block-start:1px solid var(--line); padding:13px 0 }
 .task:last-child { border-bottom:1px solid var(--line) }
 .task-heading,.occupied,#list-pages { display:flex; align-items:center; gap:9px }

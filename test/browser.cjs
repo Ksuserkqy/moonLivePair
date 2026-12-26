@@ -53,6 +53,50 @@ async function checkListView(page) {
   assert.ok(!await page.isChecked('input[value="B3"]'));
 }
 
+// Compare the in-memory scenario with a real second scan of a disposable
+// synthetic directory. Never write to the two published fixture folders.
+async function recheckDemo(page,originalReport) {
+  const expected = JSON.parse(fs.readFileSync('fixtures/expected.json')).demo_recheck;
+  const tmp = fs.mkdtempDisposableSync(path.join(tmpdir(),'livepair-recheck-'));
+  try {
+    const backup = path.join(tmp.path,'backup');
+    fs.mkdirSync(path.join(backup,'补存'),{recursive:true});
+    for (const name of originalReport.audit.backup_labels) {
+      fs.copyFileSync(path.join('fixtures/backup',name),path.join(backup,name));
+    }
+    for (const name of expected.added_backups) {
+      fs.copyFileSync(path.join('fixtures/original',path.basename(name)),path.join(backup,name));
+    }
+    const reference = cli('--show-names','--preview','originals','fixtures/original',backup);
+    await page.click('#show-list');
+    await page.click('#recheck');
+    await page.waitForSelector('#trial');
+    const result = await exported(page);
+    assert.deepEqual(result.simulation.added_backups,expected.added_backups);
+    assert.equal(result.simulation.before_complete_pairs,1);
+    assert.equal(result.audit.backup_files,expected.backup_files);
+    assert.equal(result.audit.complete_byte_identical_pairs,expected.complete_byte_identical_pairs);
+    assert.deepEqual(result.audit.groups.filter(g => g.review).map(g => g.number),expected.review_groups);
+    assert.equal(result.preview.decision,expected.original_cleanup);
+    assert.deepEqual(result.preview.lost_roles,[]);
+    assert.deepEqual(result.audit,reference.audit);
+    assert.deepEqual(result.preview,reference.preview);
+    assert.deepEqual(result.audit.files[5].changed_copies,['IMG_003.MOV']);
+    assert.equal(result.audit.checklist.items.length,0);
+    await noOverflow(page,320);
+    await noOverflow(page,1440);
+    await page.screenshot({path:'_build/demo-recheck.png',fullPage:true});
+    await page.click('#show-list');
+    assert.ok(await page.isHidden('#recheck'));
+    assert.match(await checklistText(page),/模拟补齐后/);
+    await page.keyboard.press('Escape');
+    await page.click('#reset-demo');
+    await page.waitForSelector('#impact .issues');
+    assert.deepEqual(await exported(page),originalReport);
+    assert.ok(await page.isHidden('#trial'));
+  } finally { tmp.remove(); }
+}
+
 async function noOverflow(page, width) {
   await page.setViewportSize({width,height:880});
   const actual = await page.evaluate(() => document.documentElement.scrollWidth);
@@ -194,6 +238,7 @@ async function run() {
       }
     }
     await checkListView(page);
+    await recheckDemo(page,web);
     await noOverflow(page,1280);
     await page.click('#split');
     assert.deepEqual((await exported(page)).preview,cli('--preview','O1,B6').preview);
@@ -220,8 +265,10 @@ async function run() {
     assert.deepEqual(local.audit,cli('fixtures/original','fixtures/backup').audit);
     assert.equal(local.preview,null);
     assert.equal(local.redacted,true);
+    assert.equal(local.simulation,undefined);
     assert.doesNotMatch(JSON.stringify(local),/IMG_|01900000|renamed/);
     await page.click('#show-list');
+    assert.ok(await page.isHidden('#recheck'));
     const redacted = await checklistText(page);
     assert.doesNotMatch(redacted,/IMG_|01900000|renamed/);
     assert.match(redacted,/同路径已有 B3/);

@@ -13,7 +13,8 @@ Download `LivePair-offline` from a successful [main workflow run](https://github
 1. The demo initially previews removing all six source files. The last verified copies of `IMG_002.JPG` and `IMG_003.MOV` would be lost.
 2. Click **清空选择** to clear the selection. Check B1, then B3. The first pair loses its last photo backup when both copies are excluded.
 3. Click **拆分第 1 组** to exclude O1 and B6. Both roles still exist, but neither folder contains the complete pair.
-4. Switch to **本地目录** and select [original](fixtures/original/) and [backup](fixtures/backup/). Click **开始核验** to scan. Names are hidden by default. Use **全选原件** and **导出 JSON** to verify that `preview.lost_roles` lists O3 and O6.
+4. Open **补备份清单** and click **模拟补齐并复核**. LivePair adds two synthetic copies in memory and rescans. All three pairs now have the original bytes, while pairs 1 and 3 still have multiple candidates. Click **还原样例** to reset.
+5. Switch to **本地目录** and select [original](fixtures/original/) and [backup](fixtures/backup/). Click **开始核验** to scan. Names are hidden by default. Use **全选原件** and **导出 JSON** to verify that `preview.lost_roles` lists O3 and O6.
 
 The browser cannot reliably check hard links, overlapping roots or filesystem changes. Its report always requests review. For stronger file identity checks, run the CLI after the export has finished.
 

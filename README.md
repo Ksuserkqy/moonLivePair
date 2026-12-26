@@ -14,7 +14,7 @@
 
 从 [GitHub Actions 的 main 验证记录](https://github.com/Ksuserkqy/moonLivePair/actions/workflows/verify.yml?query=branch%3Amain) 下载成功运行的 `LivePair-offline`，解压后用桌面 Chrome 打开 `LivePair.html`。也可以运行 `node scripts/build-web.mjs` 在本地生成单文件。无需启动服务器。
 
-打开后先观察移除全部原件的风险，再点击“拆分第 1 组”。切换到“本地目录”可读取自己的导出文件。见[离线演示说明](docs/offline.md)。
+打开后先观察移除全部原件的风险，再点击“拆分第 1 组”。打开“补备份清单”并点击“模拟补齐并复核”，观察完整备份如何从 1 组增至 3 组。最后切换到“本地目录”核验自己的导出文件。见[离线演示说明](docs/offline.md)。
 
 ![三组合成实况照片的字节核验与只读清理预演](docs/offline-demo.png)
 
