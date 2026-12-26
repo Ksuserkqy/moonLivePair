@@ -33,4 +33,5 @@ node scripts/benchmark.mjs --smoke
 node --check web/app.js
 node --check web/checklist.js
 node --check scripts/record-demo.cjs
+node --check scripts/build-release.mjs
 node test/kit.mjs

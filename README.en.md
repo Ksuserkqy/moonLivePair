@@ -58,3 +58,7 @@ Open **补备份清单** or run `moon run . -- --checklist` for a read-only list
 - The [embedded example](https://github.com/Ksuserkqy/moonLivePair/tree/main/examples/memory/) exercises both packages without Node APIs. CI tests the portable core on JS, Wasm GC and Native. See the [benchmark script](https://github.com/Ksuserkqy/moonLivePair/blob/main/scripts/benchmark.mjs) for a reproducible last-byte difference test.
 
 Single files are limited to 2,147,483,647 bytes. All public media are synthetic. The optional [Apple framework check](https://github.com/Ksuserkqy/moonLivePair/blob/main/test/AppleCheck.swift) covers selected metadata layouts. Compatibility across devices and playback remain unverified.
+
+## License
+
+LivePair is [MIT licensed](LICENSE). The [parser notes](metadata/README.md#参考) list the documentation and open source references used for this independent implementation. The offline page and full release include the license and notices from the matching MoonBit Core distribution.
