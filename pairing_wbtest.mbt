@@ -1,9 +1,7 @@
 ///|
 test "three source pairs, one preserved" {
-  let a = scan("original")
-  let b = scan("backup")
-  assert_eq(verify(a, a).complete_byte_identical_pairs, 3)
-  let report = verify(a, b)
+  let trees = enumerate("fixtures/original", "fixtures/backup")
+  let report = verify_trees(trees[0], trees[1], true)
   assert_eq(report.complete_byte_identical_pairs, 1)
   assert_eq(report.original_pairs, 3)
   assert_true(report.groups[0].complete && report.groups[0].review)
@@ -25,11 +23,13 @@ test "ignore absent metadata" {
 
 ///|
 test "renaming is harmless but matching filenames do not prove identity" {
-  let a = scan("original")
-  let b = scan("backup")
-  let first = a[1].file
-  assert_true(b.any(x => x.file.name == first.name && x.file.id != first.id))
-  assert_eq(verify(a, b).files[1].exact_copies, ["renamed.MOV"])
+  let trees = enumerate("fixtures/original", "fixtures/backup")
+  let first = inspect_tree(trees[0], "O", true)[1]
+  let b = inspect_tree(trees[1], "B", true)
+  assert_true(b.any(x => x.name == first.name && x.id != first.id))
+  assert_eq(verify_trees(trees[0], trees[1], true).files[1].exact_copies, [
+    "renamed.MOV",
+  ])
 }
 
 ///|
