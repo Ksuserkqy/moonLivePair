@@ -91,7 +91,7 @@ moon run . -- --preview O1,B6
 
 - [audit/pairing.mbt](audit/pairing.mbt) 建立按标识和角色划分的索引，区分候选、字节相同、字节变化和读取失败。大小相等的文件以 256 KiB 为一块对比，直至发现差异或完成最后一块。
 - [pairing.mbt](pairing.mbt) 将本地目录接入核验包，按需打开候选文件。
-- [io.mbt](io.mbt) 通过 Node.js 读取文件区间并检查目录快照，[main.mbt](main.mbt) 输出逐文件结果。
+- [io.mbt](io.mbt) 通过 Node.js 读取文件区间并检查目录快照，[main.mbt](main.mbt) 输出逐文件结果。[report](report/README.mbt.md) 为 CLI 和离线页生成同一份清单正文。
 - [pairing_wbtest.mbt](pairing_wbtest.mbt) 验证改名、同名冲突、缺失标识与转码情况。
 
 ## 支持范围

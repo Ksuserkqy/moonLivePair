@@ -180,6 +180,9 @@ function run(original,backup,trial = null) {
       } else if (data.type === 'report') {
         audit = data.audit;
         presentReport();
+      } else if (data.type === 'checklist') {
+        if (!data.text) { onError(); return; }
+        prepareChecklistDownload(data.text);
       } else if (data.type === 'preview' && data.serial === serial) {
         if (!data.preview) { onError(); return; }
         impact = data.preview;

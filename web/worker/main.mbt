@@ -79,5 +79,9 @@ fn main {
       }
       Json::Json(impact).stringify()
     },
+    skipped => {
+      guard current is Some(audit) else { return "" }
+      @report.checklist_text(audit, skipped_files=skipped)
+    },
   )
 }

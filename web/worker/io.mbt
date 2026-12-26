@@ -56,8 +56,9 @@ extern "js" fn comparing(
 extern "js" fn listen(
   scan : (FixedArray[Input], FixedArray[Input], Bool) -> String,
   simulate : (FixedArray[String]) -> String,
+  checklist : (Int32) -> String,
 ) -> Unit =
-  #| (scan,simulate) => {
+  #| (scan,simulate,checklist) => {
   #|   self.onmessage = ({data}) => {
   #|     try {
   #|       if (data.type === "scan") {
@@ -66,6 +67,8 @@ extern "js" fn listen(
   #|       } else if (data.type === "preview") {
   #|         const preview = JSON.parse(simulate(data.tokens));
   #|         self.postMessage({type:"preview",preview,serial:data.serial});
+  #|       } else if (data.type === "checklist") {
+  #|         self.postMessage({type:"checklist",text:checklist(data.skipped)});
   #|       }
   #|     } catch { self.postMessage({type:"error"}); }
   #|   };

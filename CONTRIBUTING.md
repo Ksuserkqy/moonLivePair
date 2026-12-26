@@ -31,6 +31,6 @@ git diff --check
 git status --short
 ```
 
-公开接口变化时请一起提交生成的 `.mbti`。安装 C 工具链后，还可运行 `moon test audit metadata examples/memory --target native --deny-warn`。另有可选的[浏览器回归](docs/offline.md#开发和验证)、[系统框架核对](metadata/README.md#与-apple-框架交叉核对)和[性能基准](docs/benchmarks.md)。
+公开接口变化时请一起提交生成的 `.mbti`。安装 C 工具链后，还可运行 `moon test audit metadata report examples/memory --target native --deny-warn`。另有可选的[浏览器回归](docs/offline.md#开发和验证)、[系统框架核对](metadata/README.md#与-apple-框架交叉核对)和[性能基准](docs/benchmarks.md)。
 
 每个 PR 聚焦一个可验证的变化，附上复现条件、修改后的预期、测试结果和仍然存在的限制。说明引用的资料和许可证。使用 AI 协助时，请能解释关键判断及验证方法。

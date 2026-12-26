@@ -7,7 +7,8 @@
 | 项目 | 本次新增 | 验证入口 |
 | --- | --- | --- |
 | [#27](https://github.com/Ksuserkqy/moonLivePair/pull/27) 离线演示包 | 提供单文件及两套可直接选择的合成目录。命令行与断网浏览器核对同一份打包结果 | [目录练习](docs/offline.md#两套合成目录) |
-| 一分钟演示 | 展示补存清单、模拟复核和本地匿名结果。录制脚本检查关键数字和两处冲突 | [演示顺序](docs/demo.md) |
+| [#28](https://github.com/Ksuserkqy/moonLivePair/pull/28) 一分钟演示 | 展示补存清单、模拟复核和本地匿名结果。录制脚本检查关键数字和两处冲突 | [演示顺序](docs/demo.md) |
+| 清单正文 | CLI 与浏览器共用 MoonBit 文本输出，列出待复核文件和跳过数量 | [调用示例与隐私边界](report/README.mbt.md) |
 
 ## 2026-12-26 · 核验与找回
 
