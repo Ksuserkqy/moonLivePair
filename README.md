@@ -6,7 +6,15 @@
 
 **全程本地只读。核验通过仅表示找到了相同字节，不能证明实况能播放，也不能据此删除原件。**
 
-## 快速体验
+## 先看三组样例
+
+从 [GitHub Actions 的 main 验证记录](https://github.com/Ksuserkqy/moonLivePair/actions/workflows/verify.yml?query=branch%3Amain) 下载成功运行的 `LivePair-offline`，解压后用桌面 Chrome 打开 `LivePair.html`。也可以运行 `node scripts/build-web.mjs` 在本地生成单文件。无需启动服务器。
+
+打开后先观察移除全部原件的风险，再点击“拆分第 1 组”。切换到“本地目录”可读取自己的导出文件。见[离线演示说明](docs/offline.md)。
+
+![三组合成实况照片的字节核验与只读清理预演](docs/offline-demo.png)
+
+## 命令行快速体验
 
 安装 [MoonBit 工具链](https://www.moonbitlang.com/download/) 和 Node.js 24，在仓库根目录运行。默认使用 JavaScript 后端。
 

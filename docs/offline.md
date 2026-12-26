@@ -1,0 +1,43 @@
+# 离线核验页
+
+## 直接打开
+
+在 [main 的验证记录](https://github.com/Ksuserkqy/moonLivePair/actions/workflows/verify.yml?query=branch%3Amain) 中选择一次成功运行，下载 `LivePair-offline` 构建产物，解压并用桌面 Chrome 打开 `LivePair.html`。GitHub 下载可能需要登录，产物保留 30 天。已有 HTML 时无需网络、服务器或开发工具。
+
+也可以在本地构建。安装好 MoonBit 和 Node.js 24 后，在项目根目录运行以下命令。
+
+```sh
+node scripts/build-web.mjs
+```
+
+打开生成的 `_build/LivePair.html`。构建脚本只读取固定的合成媒体清单，打包前核对内容摘要。演示媒体变更会使构建停止，请先确认文件来源和预期结果。请勿直接打开源码模板 `web/index.html`。
+
+## 试验三个问题
+
+1. **如果现在清空原始目录会怎样？** 打开页面时已勾选样例的六个原始文件，预演会提示两项风险。点击“清空选择”恢复原状。
+2. **有两个相同副本时能否移除其中之一？** 只勾选 B1，仍有 B3 保留相同字节。再勾选 B3，会看到第 1 组的备份从完整变为不完整。工具不会批准或执行清理。
+3. **字节都在，为什么仍然有风险？** 点击“拆分第 1 组”。O1 和 B6 同时被排除，剩下的静态图和视频分散在两端，任一端都无法单独恢复这组文件。
+
+导出的 JSON 包含本次核验与当前预演。筛选只改变显示范围，隐藏的勾选项仍然参与计算。切换来源会清空当前结果。
+
+## 试用本地目录
+
+从“本地目录”分别选择两份独立导出的测试数据，再点击“开始核验”。可以先用仓库的 `fixtures/original` 和 `fixtures/backup`。即使浏览器的目录权限提示使用“上传”字样，应用也只在本地读取文件。页面未接入后端、统计服务或外部字体，内容安全策略禁止网络连接。
+
+- 页面默认按 O、B 编号展示。选择显示相对路径后，导出的 JSON 也包含这些路径。不要公开私有报告。
+- 浏览器仅能核验目录选择器实际提供的文件。浏览器可能隐藏部分项目，不能可靠检查链接、目录重叠或文件系统变化。页面会拒绝同名根目录和检测到的嵌套目录。请用 [CLI](cli.md) 复核。
+- 浏览器报告标记 `host=browser`、`identity_checked=false`、`skipped_links=null` 和 `review=true`。相同字节不能证明两份副本存放在不同物理设备上。
+- 页面中断或浏览器不支持 Web Worker、FileReaderSync、目录选择时，请使用命令行。已验证桌面 Chrome。小屏测试仅覆盖响应式布局。
+
+## 开发和验证
+
+[Worker](../web/worker/) 通过 FileReaderSync 读取区间，调用同一套 [MoonBit 核验逻辑](../audit/pairing.mbt) 和 [预演逻辑](../audit/preview.mbt)。页面仅负责输入、交互和渲染。预演使用保存在 Worker 中的证据，无需重新读取文件。
+
+`bash scripts/check.sh` 检查核心、CLI 并构建 HTML。GitHub Actions 另用 Playwright Core 和 Chrome 在断网环境中打开单文件，逐项对比浏览器与 CLI 导出的证据。已安装 Chrome 时可选运行以下步骤复现浏览器测试，依赖仅供测试。
+
+```sh
+npm install --prefix _build/browser-test --ignore-scripts --no-fund --no-audit playwright-core@1.62.1
+NODE_PATH="$PWD/_build/browser-test/node_modules" node test/browser.cjs
+```
+
+LivePair 使用 [MIT 许可证](../LICENSE)。离线文件的“使用说明”内包含 MoonBit Core 的 Apache-2.0 许可与 NOTICE。
