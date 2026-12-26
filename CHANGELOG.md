@@ -2,15 +2,17 @@
 
 [初始原型 a566ccf](https://github.com/Ksuserkqy/moonLivePair/tree/a566ccf) 已有三组 JPG/MOV 合成样本、固定目录演示和基础测试。以下记录说明此后新增的能力，便于对照[完整变更](https://github.com/Ksuserkqy/moonLivePair/compare/a566ccf...main)。各项编号链接到实际 PR。
 
-## 2026-12-27
+## [v0.2.0](https://github.com/Ksuserkqy/moonLivePair/releases/tag/v0.2.0) · 2026-12-27
+
+[与 v0.1.0 比较](https://github.com/Ksuserkqy/moonLivePair/compare/v0.1.0...v0.2.0) · 新增找回线索、补备份清单和模拟复核，强化 HEIC 与 MOV 结构核验。完整发布包提供两套合成目录、离线网页、CLI 和一分钟演示。
 
 | 项目 | 本次新增 | 验证入口 |
 | --- | --- | --- |
 | [#27](https://github.com/Ksuserkqy/moonLivePair/pull/27) 离线演示包 | 提供单文件及两套可直接选择的合成目录。命令行与断网浏览器核对同一份打包结果 | [目录练习](docs/offline.md#两套合成目录) |
 | [#28](https://github.com/Ksuserkqy/moonLivePair/pull/28) 一分钟演示 | 展示补存清单、模拟复核和本地匿名结果。录制脚本检查关键数字和两处冲突 | [演示顺序](docs/demo.md) |
-| 清单正文 | CLI 与浏览器共用 MoonBit 文本输出，列出待复核文件和跳过数量 | [调用示例与隐私边界](report/README.mbt.md) |
+| [#29](https://github.com/Ksuserkqy/moonLivePair/pull/29) 清单正文 | CLI 与浏览器共用 MoonBit 文本输出，列出待复核文件和跳过数量 | [调用示例与隐私边界](report/README.mbt.md) |
 
-## 2026-12-26 · 核验与找回
+### 2026-12-26 · 核验与找回
 
 | 项目 | 本次新增 | 验证入口 |
 | --- | --- | --- |
@@ -21,7 +23,7 @@
 | [#20](https://github.com/Ksuserkqy/moonLivePair/pull/20) JPEG 预读 | 大图避免重复读取起始区域，继续核对结束标记和原始字节 | [读量对照](docs/benchmarks.md#大图的头部预读) |
 | [#25](https://github.com/Ksuserkqy/moonLivePair/pull/25) [#26](https://github.com/Ksuserkqy/moonLivePair/pull/26) 媒体结构检查 | 验证 HEIC 网格图块和 MOV 视频采样区间。即使两端都缺相同的必要区间也要求复核 | [结构异常回归](examples/memory/main_wbtest.mbt) |
 
-## 2026-12-26 · 初版
+## [v0.1.0](https://github.com/Ksuserkqy/moonLivePair/releases/tag/v0.1.0) · 2026-12-26 · 初版
 
 | 项目 | 本次新增 | 验证入口 |
 | --- | --- | --- |

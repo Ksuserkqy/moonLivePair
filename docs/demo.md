@@ -1,6 +1,6 @@
 # 一分钟复现 LivePair
 
-从 [main 成功运行的 Actions](https://github.com/Ksuserkqy/moonLivePair/actions/workflows/verify.yml?query=branch%3Amain) 下载 `LivePair-demo-kit` 并解压，或在已安装 MoonBit 与 Node.js 24 的仓库根目录运行 `node scripts/build-kit.mjs`。用桌面 Chrome 打开 `LivePair.html`，可以断网。前 40 秒只用这份 HTML，后面会用到包内的合成目录。
+从[最新发布页](https://github.com/Ksuserkqy/moonLivePair/releases/latest)下载 `LivePair-v*.zip` 并解压，或在已安装 MoonBit 与 Node.js 24 的仓库根目录运行 `node scripts/build-kit.mjs`。用桌面 Chrome 打开 `LivePair.html`，可以断网。前 40 秒只用这份 HTML，后面会用到包内的合成目录。也可以[下载一分钟演示视频](https://github.com/Ksuserkqy/moonLivePair/releases/latest/download/LivePair-demo.mp4)。
 
 | 时间 | 操作 | 可核对的结果 |
 | --- | --- | --- |

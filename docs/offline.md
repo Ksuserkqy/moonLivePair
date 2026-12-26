@@ -2,7 +2,9 @@
 
 ## 直接打开
 
-在 [main 的验证记录](https://github.com/Ksuserkqy/moonLivePair/actions/workflows/verify.yml?query=branch%3Amain) 中选择一次成功运行，下载 `LivePair-demo-kit`，解压并用桌面 Chrome 打开 `LivePair.html`。只需单文件时可选择 `LivePair-offline`。GitHub 下载可能需要登录，产物保留 30 天。已有 HTML 时无需网络、服务器或开发工具。
+用桌面 Chrome 打开下载好的 [LivePair.html](https://github.com/Ksuserkqy/moonLivePair/releases/latest/download/LivePair.html)。如需下方的两套合成目录，请到[最新发布页](https://github.com/Ksuserkqy/moonLivePair/releases/latest)下载 `LivePair-v*.zip`，解压后打开其中的同名网页。网页无需网络、服务器或开发工具。
+
+要试用尚未发布的改动，可从 [main 的验证记录](https://github.com/Ksuserkqy/moonLivePair/actions/workflows/verify.yml?query=branch%3Amain) 下载 `LivePair-demo-kit` 或单文件产物 `LivePair-offline`。这些构建产物保留 30 天，下载可能需要登录，包内不含 CLI 和视频。
 
 也可以在本地构建。安装好 MoonBit 和 Node.js 24 后，在项目根目录运行以下命令。
 

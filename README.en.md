@@ -8,7 +8,9 @@ LivePair checks local exports in read-only mode. Keep your originals. Identical 
 
 ## Try the three synthetic pairs
 
-Download `LivePair-demo-kit` from a successful [main workflow run](https://github.com/Ksuserkqy/moonLivePair/actions/workflows/verify.yml?query=branch%3Amain) and open the extracted `LivePair.html` in desktop Chrome. GitHub may require sign-in and retains these artifacts for 30 days. Build locally with `node scripts/build-kit.mjs`. For just the HTML file, choose `LivePair-offline` or run `node scripts/build-web.mjs`. It runs offline without a server. The interface and CLI messages are in Chinese.
+Download [LivePair.html](https://github.com/Ksuserkqy/moonLivePair/releases/latest/download/LivePair.html) and open it offline in desktop Chrome. It includes all three demo pairs. You can also watch the [one-minute video](https://github.com/Ksuserkqy/moonLivePair/releases/latest/download/LivePair-demo.mp4). The interface and CLI messages are in Chinese.
+
+For the folder exercises, extract `LivePair-v*.zip` from the [latest release](https://github.com/Ksuserkqy/moonLivePair/releases/latest). It includes the same page, two sets of synthetic folders, the video and a prebuilt CLI. With Node.js 24, run `node livepair.js --checklist` inside the extracted `LivePair` folder. To build from source, run `node scripts/build-kit.mjs` for the web demo and sample folders or `node scripts/build-web.mjs` for just the HTML file.
 
 1. The demo initially previews removing all six source files. The last verified copies of `IMG_002.JPG` and `IMG_003.MOV` would be lost.
 2. Click **清空选择** to clear the selection. Check B1, then B3. The first pair loses its last photo backup when both copies are excluded.

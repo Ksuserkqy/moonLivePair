@@ -1,5 +1,13 @@
 # LivePair CLI
 
+从[最新发布页](https://github.com/Ksuserkqy/moonLivePair/releases/latest)下载并解压 `LivePair-v*.zip`，在解压后的 `LivePair` 目录使用 Node.js 24 即可运行预编译的工具，无需安装 MoonBit。下文示例中的 `moon run . --` 可以直接换成 `node livepair.js`。
+
+```sh
+node livepair.js --checklist
+node livepair.js --preview originals
+node livepair.js --json --preview B5 heic/original heic/backup
+```
+
 ## 输入和退出码
 
 在项目根目录运行 `moon run . -- --json` 可获取合成数据的完整报告。指定两个目录时，先给原始目录，再给备份目录。选项可放在目录前后，遇到以短横线开头的路径时用第二个 `--` 结束选项解析。

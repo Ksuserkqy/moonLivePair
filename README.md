@@ -12,7 +12,9 @@
 
 ## 先看三组样例
 
-在 [GitHub Actions 的 main 验证记录](https://github.com/Ksuserkqy/moonLivePair/actions/workflows/verify.yml?query=branch%3Amain) 中打开一次成功运行，下载 **LivePair-demo-kit**。解压后用桌面 Chrome 打开 `LivePair.html`。只需要单文件时选 `LivePair-offline`。两份产物的 HTML 完全相同，无需启动服务器。
+下载 [LivePair.html](https://github.com/Ksuserkqy/moonLivePair/releases/latest/download/LivePair.html)，用桌面 Chrome 直接打开。三组样例已内置，可以断网使用。也可以先看[一分钟演示](https://github.com/Ksuserkqy/moonLivePair/releases/latest/download/LivePair-demo.mp4)。
+
+要练习选择目录，请从[最新发布页](https://github.com/Ksuserkqy/moonLivePair/releases/latest)下载 `LivePair-v*.zip` 并完整解压。包内有同一份网页、两套合成目录、演示视频和预编译的命令行工具。安装 Node.js 24 后，在解压出的 `LivePair` 目录运行 `node livepair.js --checklist` 即可查看补备份清单。
 
 也可以在本地运行 `node scripts/build-kit.mjs` 生成带合成目录的演示包，或用 `node scripts/build-web.mjs` 只生成单文件。需要 MoonBit 和 Node.js 24。
 
