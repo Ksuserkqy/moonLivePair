@@ -17,9 +17,9 @@ const scenes = [
   ['.group:nth-child(2)', '第 2 组 · 同名的照片属于另一组', '备份中的 IMG_002.JPG 实际属于第 1 组。第 2 组找到了视频，缺少原图。'],
   ['.group:nth-child(3)', '第 3 组 · 标识还在，视频已经转码', '转码后的 MOV 沿用了原标识。字节已经改变，不能算作原件。'],
   ['#plan', '如果移除全部原件，将失去两份原始内容', '清理预演标出第 2 组的原图和第 3 组的视频。所有勾选只改变报告。'],
-  ['#impact', '先取消全选，只排除备份图 B1', '第 1 组还有相同的 B3，备份仍有一组完整。这个结果仍需人工确认。'],
-  ['#impact', '再排除 B3，完整备份从 1 组降到 0 组', '两份静态图副本都排除后，第 1 组只在原始目录里完整。'],
-  ['#plan', '拆分第 1 组 · 文件还在，单独一端却凑不齐', '假设排除原图 O1 和备份视频 B6，照片只留在备份端，视频只留在原始端。'],
+  ['#plan', '拆分第 1 组 · 图和视频分散在两端', '假设排除原图 O1 和备份视频 B6。每个文件都还在，任一端都凑不齐这一组。'],
+  ['#list-dialog', '需要补存 O3 和 O6，共 9,240 字节', '同路径已有 B3 和 B5。请保留现有文件，把两份原件另存到独立位置。'],
+  ['#trial', '模拟补齐后重新核验，完整备份从 1 组增至 3 组', '仅在内存中增加两份合成副本。第 1、3 组仍有多个候选，需要人工复核。'],
   ['#setup', '接下来，选择本地原始目录和备份目录', '此处仍使用仓库合成文件。默认隐藏名称，离线单文件无需服务器。'],
   ['.group:nth-child(1)', '同一套核验逻辑，换用匿名编号展示', '本地结果保留 O、B 编号和候选关系。浏览器无法可靠识别硬链接，请用命令行复核。'],
   ['#impact', '勾选全部原件，再次定位两项风险', '匿名报告显示 O3 和 O6。可在本机导出 JSON，逐项检查核验证据。'],
@@ -56,12 +56,12 @@ async function record() {
     assert.equal(await page.locator('.group').count(),3);
     for (const [i,[selector,title,detail]] of scenes.entries()) {
       switch (i) {
-        case 5:
-          await page.click('#clear');
-          await page.check('input[value="B1"]');
+        case 5: await page.click('#split'); break;
+        case 6: await page.click('#show-list'); break;
+        case 7:
+          await page.click('#recheck');
+          await page.waitForSelector('#trial');
           break;
-        case 6: await page.check('input[value="B3"]'); break;
-        case 7: await page.click('#split'); break;
         case 8:
           await page.bringToFront();
           await page.click('#local');
@@ -82,9 +82,18 @@ async function record() {
           break;
       }
       if (i!==8) await page.waitForSelector('#export:enabled');
-      if (i===5) assert.match(await page.textContent('#impact'),/仍需人工复核/);
-      if (i===6) assert.match(await page.textContent('#impact'),/备份将不再完整/);
-      if (i===7) assert.match(await page.textContent('#impact'),/图与视频将分散在两端/);
+      if (i===5) assert.match(await page.textContent('#impact'),/图与视频将分散在两端/);
+      if (i===6) {
+        assert.match(await page.textContent('#list-summary'),/2 个原件待补存，共 9,240 字节/);
+        const jumps = await page.locator('#tasks .jump').evaluateAll(list => list.map(x => x.dataset.code));
+        assert.deepEqual(jumps,['O3','B3','O6','B5']);
+      }
+      if (i===7) {
+        assert.match(await page.textContent('#trial-title'),/从 1 增至 3/);
+        assert.match(await page.textContent('#trial-detail'),/第 1、3 组仍需复核/);
+        assert.match(await page.textContent('#impact'),/仍需人工复核/);
+        assert.equal(await page.textContent('#list-count'),'0');
+      }
       await page.evaluate(() => window.scrollTo(0,0));
       const rect = selector ? await page.locator(selector).boundingBox() : null;
       const png = await page.screenshot({fullPage:true});

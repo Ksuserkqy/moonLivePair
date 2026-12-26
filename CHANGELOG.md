@@ -2,7 +2,25 @@
 
 [初始原型 a566ccf](https://github.com/Ksuserkqy/moonLivePair/tree/a566ccf) 已有三组 JPG/MOV 合成样本、固定目录演示和基础测试。以下记录说明此后新增的能力，便于对照[完整变更](https://github.com/Ksuserkqy/moonLivePair/compare/a566ccf...main)。各项编号链接到实际 PR。
 
-## 2026-12-26
+## 2026-12-27
+
+| 项目 | 本次新增 | 验证入口 |
+| --- | --- | --- |
+| [#27](https://github.com/Ksuserkqy/moonLivePair/pull/27) 离线演示包 | 提供单文件及两套可直接选择的合成目录。命令行与断网浏览器核对同一份打包结果 | [目录练习](docs/offline.md#两套合成目录) |
+| 一分钟演示 | 展示补存清单、模拟复核和本地匿名结果。录制脚本检查关键数字和两处冲突 | [演示顺序](docs/demo.md) |
+
+## 2026-12-26 · 核验与找回
+
+| 项目 | 本次新增 | 验证入口 |
+| --- | --- | --- |
+| [#15](https://github.com/Ksuserkqy/moonLivePair/pull/15) [#23](https://github.com/Ksuserkqy/moonLivePair/pull/23) [#24](https://github.com/Ksuserkqy/moonLivePair/pull/24) 找回线索 | 分别列出原件缺少一侧、角色重复和仅备份端存在的图与视频。保留全部版本，预演排除时提示阻止清理 | [线索说明](docs/cli.md#找回线索) |
+| [#16](https://github.com/Ksuserkqy/moonLivePair/pull/16) [#17](https://github.com/Ksuserkqy/moonLivePair/pull/17) 补备份清单 | 按原件列出缺失字节、同路径冲突与读取重试项。页面支持清单导出和跳转 | [清单逻辑](audit/checklist.mbt) |
+| [#18](https://github.com/Ksuserkqy/moonLivePair/pull/18) 模拟补齐 | 对两份新增的合成副本重新执行核验，再与独立 CLI 结果比对 | [模拟前后](docs/offline.md#模拟补齐并复核) |
+| [#19](https://github.com/Ksuserkqy/moonLivePair/pull/19) [#21](https://github.com/Ksuserkqy/moonLivePair/pull/21) [#22](https://github.com/Ksuserkqy/moonLivePair/pull/22) 本地目录核验 | 分阶段显示读取和字节进度，支持临时查看路径、按编号精确搜索及其他备份分页 | [断网浏览器回归](test/browser.cjs) |
+| [#20](https://github.com/Ksuserkqy/moonLivePair/pull/20) JPEG 预读 | 大图避免重复读取起始区域，继续核对结束标记和原始字节 | [读量对照](docs/benchmarks.md#大图的头部预读) |
+| [#25](https://github.com/Ksuserkqy/moonLivePair/pull/25) [#26](https://github.com/Ksuserkqy/moonLivePair/pull/26) 媒体结构检查 | 验证 HEIC 网格图块和 MOV 视频采样区间。即使两端都缺相同的必要区间也要求复核 | [结构异常回归](examples/memory/main_wbtest.mbt) |
+
+## 2026-12-26 · 初版
 
 | 项目 | 本次新增 | 验证入口 |
 | --- | --- | --- |
