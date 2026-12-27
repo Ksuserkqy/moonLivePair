@@ -174,7 +174,7 @@ bash scripts/check.sh
 
 单独运行 `node scripts/coverage.mjs` 可查看三个 MoonBit 库包的行覆盖率。每次使用独立构建目录，逐包检查是否达到 95%，并核对源文件清单。CLI、浏览器、示例和测试文件不计入这个比例。对照[测试范围与复现方法](https://github.com/Ksuserkqy/moonLivePair/blob/main/CONTRIBUTING.md#测试范围)查看各层的检查方式。
 
-[GitHub Actions](https://github.com/Ksuserkqy/moonLivePair/blob/main/.github/workflows/verify.yml) 还会构建所有声明的后端、运行 Native 测试、检查公开接口，并用断网 Chromium 比对离线页面和命令行的报告。命令行与浏览器 Worker 仅使用 JS 后端。
+[GitHub Actions](https://github.com/Ksuserkqy/moonLivePair/blob/main/.github/workflows/verify.yml) 在 Linux、macOS、Windows 上构建并测试 JS、Wasm GC、Native 三个后端，分别运行调试与发布模式。macOS 另用 ImageIO 和 AVFoundation 核对合成文件。Linux 负责检查公开接口、打包和断网 Chromium 测试，比对离线页和 CLI 的报告。命令行与浏览器 Worker 仅使用 JS 后端。
 
 在仓库运行 `node test/package.mjs` 可离线核对 Mooncakes 包，需要 `unzip`。脚本会解压实际发布包，在独立模块中运行本页代码和四个合成文件的正反例。有 C 工具链时可加 `--native`。使用 `--registry` 时从 Mooncakes 安装标明的版本，需要联网。更多检查见[贡献指南](https://github.com/Ksuserkqy/moonLivePair/blob/main/CONTRIBUTING.md)。
 

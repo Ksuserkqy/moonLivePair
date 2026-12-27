@@ -35,6 +35,15 @@ git status --short
 
 每个 PR 聚焦一个可验证的变化，附上复现条件、修改后的预期、测试结果和仍然存在的限制。说明引用的资料和许可证。使用 AI 协助时，请能解释关键判断及验证方法。
 
+CI 在 Linux、macOS 和 Windows 上执行三后端测试。在有 C 工具链的环境可以分别复现两种模式。
+
+```sh
+moon test --target js,wasm-gc,native --deny-warn
+moon test --target js,wasm-gc,native --release --deny-warn
+```
+
+macOS 任务还会在 `moon build --release` 后执行 `node test/apple-check.mjs`。系统框架检查只读取合成文件，临时导出的视频不会进入仓库和发布附件。
+
 ## 测试范围
 
 | 场景 | 如何复现 | 主要判断 |

@@ -55,7 +55,7 @@ Open **补备份清单** or run `moon run . -- --checklist` for a read-only list
 - `recovery_clues` groups backups whose ID is known but whose original role is missing or duplicated. These files can help locate a lost counterpart. They are never counted as verified copies.
 - `backup_only_groups` collects photos and movies sharing an ID absent from the original folder. Keep every version. A matching ID alone cannot prove byte identity.
 - The parser checks grid tile extents in supported HEIC layouts and local video chunk indexes in classic MOV files. It rejects unsupported structures for review. It does not decode media streams.
-- The [embedded example](https://github.com/Ksuserkqy/moonLivePair/tree/main/examples/memory/) exercises both packages without Node APIs. CI tests the portable core on JS, Wasm GC and Native. See the [benchmark script](https://github.com/Ksuserkqy/moonLivePair/blob/main/scripts/benchmark.mjs) for a reproducible last-byte difference test.
+- The [embedded example](https://github.com/Ksuserkqy/moonLivePair/tree/main/examples/memory/) runs without Node APIs. CI exercises JS, Wasm GC and Native in debug and release modes on Linux, macOS and Windows. The macOS job also checks synthetic exports against ImageIO and AVFoundation. See the [benchmark script](https://github.com/Ksuserkqy/moonLivePair/blob/main/scripts/benchmark.mjs) for a reproducible last-byte difference test.
 
 Single files are limited to 2,147,483,647 bytes. All public media are synthetic. The optional [Apple framework check](https://github.com/Ksuserkqy/moonLivePair/blob/main/test/AppleCheck.swift) covers selected metadata layouts. Compatibility across devices and playback remain unverified.
 
