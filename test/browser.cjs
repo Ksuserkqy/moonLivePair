@@ -456,8 +456,8 @@ async function interruptedScan(page) {
   } finally { temporary.remove(); }
 }
 
-async function stillEvidence(page) {
-  const tmp = fs.mkdtempDisposableSync(path.join(tmpdir(),'livepair-still-'));
+async function mediaEvidence(page) {
+  const tmp = fs.mkdtempDisposableSync(path.join(tmpdir(),'livepair-media-'));
   try {
     const info = JSON.parse(fs.readFileSync('fixtures/expected.json')).format_cases.find(x => x.rows);
     const grid = fs.readFileSync(path.join('fixtures',info.path));
@@ -475,15 +475,19 @@ async function stillEvidence(page) {
     assert.equal(jpg.readUInt16BE(821),0xffda);
     const brokenScan = Buffer.from(jpg);
     brokenScan[826] = 4;
-    for (const [i,[ext,bytes,valid]] of [
-      ['heic',grid,true],['heic',brokenGrid,false],['heic',narrowTiles,false],
-      ['jpg',jpg,true],['jpg',brokenScan,false],
+    const movie = fs.readFileSync('fixtures/formats/avfoundation.MOV');
+    assert.equal(movie.readUInt32BE(6765),16384);
+    const badClock = Buffer.from(movie);
+    badClock.writeUInt32BE(0,6765);
+    for (const [i,[ext,bytes,clip,broken]] of [
+      ['heic',grid,movie,null],['heic',brokenGrid,movie,0],['heic',narrowTiles,movie,0],
+      ['jpg',jpg,movie,null],['jpg',brokenScan,movie,0],['jpg',jpg,badClock,1],
     ].entries()) {
       const dirs = ['original','backup'].map(side => path.join(tmp.path,side+'-'+i));
       for (const dir of dirs) {
         fs.mkdirSync(dir);
         fs.writeFileSync(path.join(dir,'image.'+ext),bytes);
-        fs.copyFileSync('fixtures/formats/avfoundation.MOV',path.join(dir,'movie.mov'));
+        fs.writeFileSync(path.join(dir,'movie.mov'),clip);
       }
       await page.click('#local');
       await page.setInputFiles('#input-a',dirs[0]);
@@ -491,9 +495,9 @@ async function stillEvidence(page) {
       await page.click('#start');
       const {audit} = await exported(page);
       assert.deepEqual(audit,cli(...dirs).audit);
-      assert.equal(audit.complete_byte_identical_pairs,valid?1:0);
-      if (!valid) {
-        assert.equal(audit.files[0].status,'malformed');
+      assert.equal(audit.complete_byte_identical_pairs,broken===null?1:0);
+      if (broken!==null) {
+        assert.equal(audit.files[broken].status,'malformed');
         assert.equal(audit.unresolved_backup.length,1);
         assert.match(await page.textContent('#headline'),/未确认完整的原始配对/);
       }
@@ -631,7 +635,7 @@ async function run() {
     await backupOnlyGroups(page);
     await localPaths(page);
     await interruptedScan(page);
-    await stillEvidence(page);
+    await mediaEvidence(page);
     if (kit) await inspectKit(page,kit);
     assert.deepEqual(errors,[]);
     assert.deepEqual(network,[]);

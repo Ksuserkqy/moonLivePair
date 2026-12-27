@@ -82,7 +82,8 @@ function runConsumer(folder) {
     .replace(name+'/test/media','demo/backup_check/test/media'));
   const media = join(app,'test','media');
   mkdirSync(media,{recursive:true});
-  for (const file of ['samples.mbt','pairing_wbtest.mbt','metadata_wbtest.mbt','moon.pkg']) {
+  for (const file of ['samples.mbt','pairing_wbtest.mbt','metadata_wbtest.mbt',
+    'timing_wbtest.mbt','moon.pkg']) {
     copyFileSync('test/media/'+file,join(media,file));
   }
   for (const file of ['formats/synthetic.heic','formats/avfoundation.MOV',

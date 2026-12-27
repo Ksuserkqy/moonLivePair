@@ -34,6 +34,7 @@
 !/metadata/quicktime.mbt
 !/metadata/reader.mbt
 !/metadata/reader_wbtest.mbt
+!/metadata/timing.mbt
 !/report/
 /report/*
 !/report/README.mbt.md
