@@ -21,7 +21,7 @@
 
 ## 本地检查
 
-建议使用 MoonBit 稳定版和 Node.js 24.x（至少 24.4.0），在仓库根目录执行。
+使用 MoonBit 稳定版（`moonc` ≥ `1.0.0-rc3`）和 Node.js 24.x（至少 24.4.0）。用 `moon version --all` 确认编译器，在仓库根目录执行。
 
 ```sh
 moon fmt

@@ -29,7 +29,7 @@ Try the [standalone example](README.md#在-moonbit-项目中使用). With identi
 
 ## Run from source
 
-Install [MoonBit](https://www.moonbitlang.com/download/) and Node.js 24.x (24.4 or later for the integration suite). The verification script requires moonc 1.0.0-rc1 or newer. We tested rc2 and rc3.
+Install [MoonBit](https://www.moonbitlang.com/download/) and Node.js 24.x (24.4 or later for the integration suite). LivePair requires **moonc 1.0.0-rc3 or newer**. Check the `moonc` line in `moon version --all`. Run `moon upgrade` if your compiler is too old.
 
 ```sh
 git clone https://github.com/Ksuserkqy/moonLivePair.git
