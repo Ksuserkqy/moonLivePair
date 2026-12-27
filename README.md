@@ -70,7 +70,7 @@ block
 
 ## 从源码运行
 
-网页、命令行、合成样例和完整测试随 GitHub 仓库提供。安装 [MoonBit 稳定工具链](https://www.moonbitlang.com/download/) 和 Node.js 24。验收脚本要求 `moonc` 至少为 `1.0.0-rc1`，推荐 `1.0.0-rc3` 或更新的稳定版。默认使用 JavaScript 后端。
+网页、命令行、合成样例和完整测试随 GitHub 仓库提供。安装 [MoonBit 稳定工具链](https://www.moonbitlang.com/download/) 和 Node.js 24.x（至少 24.4.0）。**要求 `moonc` ≥ `1.0.0-rc3`**。请在下方版本输出中查看 `moonc` 这一行。版本过低时运行 `moon upgrade` 再检查。默认使用 JavaScript 后端。
 
 ```sh
 git clone https://github.com/Ksuserkqy/moonLivePair.git
