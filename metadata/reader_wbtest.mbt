@@ -84,14 +84,18 @@ test "iloc version 1 resolves the primary image relative to idat, not file offse
 
 ///|
 test "grid descriptor length and dimensions agree with its tile count" {
-  check_grid(memory(b"\x00\x00\x02\x03\x06\x40\x04\x38"), 12)
-  check_grid(memory(b"\x00\x01\x00\x01\x00\x01\x00\x00\x00\x00\x04\x38"), 2)
+  let grid = ImageDimensions::{ primary: (1600, 1080), tile: Some((512, 512)), }
+  check_grid(memory(b"\x00\x00\x02\x03\x06\x40\x04\x38"), 12, grid)
+  check_grid(memory(b"\x00\x01\x00\x01\x00\x01\x00\x00\x00\x00\x04\x38"), 2, {
+    primary: (65536, 1080),
+    tile: Some((32768, 1080)),
+  })
   for
     raw in [
       b"\x00\x00\x00\x00\x00\x01\x00", b"\x00\x00\x00\x00\x00\x01\x00\x01\x00", b"\x00\x01\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00",
       b"\x00\x02\x00\x00\x00\x01\x00\x01", b"\x00\x00\xff\xff\x00\x01\x00\x01",
     ] {
-    assert_true(rejected(() => check_grid(memory(raw), 1)))
+    assert_true(rejected(() => check_grid(memory(raw), 1, grid)))
   }
 }
 

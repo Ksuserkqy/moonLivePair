@@ -89,6 +89,90 @@ fn be32(n : Int32) -> Bytes {
 }
 
 ///|
+test "HEIC property associations support both index widths and essential bits" {
+  let expected = @metadata.parse(Heic, still)
+  // Rebuild the same-size ipma with 32-bit IDs and two 15-bit property
+  // indexes instead of the original 16-bit ID and six 7-bit indexes.
+  let wide = replaced(
+    still,
+    425,
+    b"\x01\x00\x00\x01" + be32(1) + be32(1) + b"\x02\x00\x03\x80\x06",
+  )
+  assert_eq(@metadata.parse(Heic, wide), expected)
+  assert_eq(@metadata.parse(Heic, replaced(still, 437, b"\x00")), expected)
+  for
+    invalid in [
+      replaced(wide, 439, b"\x07"), // dangling wide index
+      replaced(wide, 437, b"\x03"), // third index would cross into iloc
+      replaced(still, 217, b"free"), // missing iprp
+      replaced(still, 225, b"free"), // missing ipco
+      replaced(still, 421, b"free"), // missing ipma
+      replaced(still, 429, be32(0)), // trailing entries
+      replaced(still, 434, b"\x02"), // associations attached only to Exif
+      replaced(still, 434, b"\x03"), // undeclared item
+      replaced(still, 438, b"\x00"), // ispe exists but is unreferenced
+      replaced(still, 438, b"\x80"), // essential zero index
+      replaced(still, 440, b"\x07"), // nonexistent hvcC
+      replaced(still, 264, b"free"), // missing ispe
+      replaced(still, 272, be32(0)), // width
+      replaced(still, 276, be32(0)), // height
+      replaced(still, 309, b"free"), // no HEVC configuration
+      replaced(still, 335, b"\x02"), // trailing array
+      replaced(still, 339, b"\x00\x01"), // undersized NAL unit
+      replaced(still, 339, b"\xff\xff"), // unit crosses hvcC boundary
+    ] {
+    assert_true(parse_error(Heic, invalid) is Some(@metadata.Malformed))
+  }
+  for
+    invalid in [
+      replaced(still, 425, b"\x02"), // ipma version
+      replaced(still, 428, b"\x02"), // ipma flags
+      replaced(still, 429, be32(4097)),
+      replaced(still, 268, b"\x01"), // ispe version
+      replaced(still, 313, b"\x02"), // hvcC version
+      replaced(still, 337, b"\xff\xff"), // excessive unit count
+      replaced(grid_still, 751, b"\x84"), // tile references canvas size
+    ] {
+    assert_true(parse_error(Heic, invalid) is Some(@metadata.Unsupported))
+  }
+  for
+    duplicate in [
+      replaced(still, 439, b"\x03"), // two size references
+      replaced(still, 441, b"\x86"), // two codec references
+      replaced(grid_still, 749, b"\x01"), // two records for tile 1
+    ] {
+    assert_true(parse_error(Heic, duplicate) is Some(@metadata.Ambiguous))
+  }
+}
+
+///|
+test "invalid HEIC geometry cannot count or justify removing a source" {
+  for
+    (good, bad) in [
+      (still, replaced(still, 272, be32(0))),
+      (still, replaced(still, 438, b"\x00")),
+      (still, replaced(still, 440, b"\x00")),
+      (grid_still, replaced(grid_still, 845, b"\x06\x41")), // width differs from ispe
+      (grid_still, replaced(grid_still, 560, be32(399))), // four tiles cover 1596 < 1600
+      (grid_still, replaced(grid_still, 564, be32(359))), // three tiles cover 1077 < 1080
+      (grid_still, replaced(grid_still, 560, be32(2147483647))),
+      (grid_still, replaced(grid_still, 824, b"\x00")), // last tile lacks hvcC
+    ] {
+    let source = [("x.heic", good), ("x.mov", motion)]
+    let broken = [("x.heic", bad), ("x.mov", motion)]
+    let both = @audit.verify_bytes(broken, broken)
+    assert_true(both.review)
+    assert_eq(both.original_pairs, 0)
+    assert_eq(both.complete_byte_identical_pairs, 0)
+    let result = @audit.verify_bytes(source, broken)
+    assert_eq(result.original_pairs, 1)
+    assert_eq(result.complete_byte_identical_pairs, 0)
+    assert_eq(result.checklist.items[0].occupied_by, ["B1"])
+    assert_eq(@audit.preview(result, ["O1"]).unwrap().decision, "block")
+  }
+}
+
+///|
 test "QuickTime metadata must be unique, movie-level and not fragmented" {
   let meta = motion[7349:].to_owned()
   let user = be32(8 + meta.length()) + b"udta" + meta

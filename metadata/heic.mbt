@@ -77,8 +77,9 @@ fn heic(file : Span) -> String raise MetadataError {
     tiles~,
   )
   check_media(root, layout.media)
+  let dimensions = image_properties(fields, image, coded, tiles)
   if grid {
-    check_grid(layout.picture, tiles.length())
+    check_grid(layout.picture, tiles.length(), dimensions)
   }
   let item = layout.exif
   tiff(item.tail(4).tail(item.num(0, 4)))
