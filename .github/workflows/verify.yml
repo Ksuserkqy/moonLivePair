@@ -9,6 +9,41 @@ permissions:
   contents: read
 
 jobs:
+  platforms:
+    name: MoonBit (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: moonbit-community/setup-moonbit@04293a8a813bfd4b6c2fce22701b52ae1050d100
+      - name: Check toolchain and build all supported targets
+        shell: bash
+        run: |
+          moon version --all --no-path
+          node --test test/toolchain.test.mjs
+          moon fmt --check
+          moon check --target all --deny-warn
+          moon build --release --target all --deny-warn
+      - name: Exercise JS, Wasm GC and Native in debug and release
+        shell: bash
+        run: |
+          moon test --target js,wasm-gc,native --deny-warn
+          moon test --target js,wasm-gc,native --release --deny-warn
+          moon run examples/memory --target wasm-gc
+      - name: Compare synthetic files with ImageIO and AVFoundation
+        if: runner.os == 'macOS'
+        run: node test/apple-check.mjs
+
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -20,20 +55,16 @@ jobs:
         with:
           node-version: '24'
           package-manager-cache: false
-      - name: Install MoonBit
-        shell: bash
-        run: |
-          set -eo pipefail
-          curl -fsSL --retry 3 https://cli.moonbitlang.com/install/unix.sh | bash
-          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+      - uses: moonbit-community/setup-moonbit@04293a8a813bfd4b6c2fce22701b52ae1050d100
       - name: Check compiler, build release, test JS, Wasm GC and CLI, measure coverage
         id: checks
         run: bash scripts/check.sh
-      - name: Build all declared targets and test portable packages on Native
+      - name: Build all targets, test Native and run all release tests
         run: |
           moon check --target all --deny-warn
           moon build --release --target all --deny-warn
           moon test --target native --deny-warn
+          moon test --target js,wasm-gc,native --release --deny-warn
       - name: Test Mooncakes archive, public docs and standalone consumers
         run: node test/package.mjs --native
       - name: Check generated public interfaces
