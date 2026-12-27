@@ -2,7 +2,7 @@
 
 [![Verify](https://github.com/Ksuserkqy/moonLivePair/actions/workflows/verify.yml/badge.svg)](https://github.com/Ksuserkqy/moonLivePair/actions/workflows/verify.yml)
 
-[English](README.en.md) · [一分钟复现](https://github.com/Ksuserkqy/moonLivePair/blob/main/docs/demo.md) · [Mooncakes](https://mooncakes.io/docs/Ksuserkqy/livepair) · [更新记录](https://github.com/Ksuserkqy/moonLivePair/blob/main/CHANGELOG.md) · [参与改进](https://github.com/Ksuserkqy/moonLivePair/blob/main/CONTRIBUTING.md)
+[English](README.en.md) · [一分钟复现](https://github.com/Ksuserkqy/moonLivePair/blob/main/docs/demo.md) · [v0.3.1 验收指南](https://github.com/Ksuserkqy/moonLivePair/blob/v0.3.1/docs/verification.md) · [Mooncakes](https://mooncakes.io/docs/Ksuserkqy/livepair) · [更新记录](https://github.com/Ksuserkqy/moonLivePair/blob/main/CHANGELOG.md) · [参与改进](https://github.com/Ksuserkqy/moonLivePair/blob/main/CONTRIBUTING.md)
 
 **两边各有 6 个文件，为什么 3 组实况里只有 1 组保留了原始字节？**
 
@@ -24,13 +24,13 @@
 
 ## 在 MoonBit 项目中使用
 
-通过 [Mooncakes](https://mooncakes.io/docs/Ksuserkqy/livepair) 安装 `Ksuserkqy/livepair`。库支持 JS、Wasm GC 和 Native，只依赖 MoonBit Core。已有项目可直接运行 `moon add Ksuserkqy/livepair@0.3.0`。从空目录试用时，先[安装 MoonBit](https://www.moonbitlang.com/download/)，再创建一个示例模块。
+通过 [Mooncakes](https://mooncakes.io/docs/Ksuserkqy/livepair) 安装 `Ksuserkqy/livepair`。库支持 JS、Wasm GC 和 Native，只依赖 MoonBit Core。已有项目可直接运行 `moon add Ksuserkqy/livepair@0.3.1`。从空目录试用时，先[安装 MoonBit](https://www.moonbitlang.com/download/)，再创建一个示例模块。
 
 ```sh
 mkdir livepair-example
 cd livepair-example
 printf '%s\n' 'name = "demo/backup_check"' 'version = "0.1.0"' > moon.mod
-moon add Ksuserkqy/livepair@0.3.0
+moon add Ksuserkqy/livepair@0.3.1
 ```
 
 创建 `moon.pkg`。

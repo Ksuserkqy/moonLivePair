@@ -19,6 +19,11 @@ const version = mod.match(/^version = "(\d+\.\d+\.\d+)"$/m)?.[1];
 assert.ok(version && mod.includes(`name = "${name}"`));
 assert.ok(mod.includes('license = "MIT"'));
 const reference = name+'@'+version;
+for (const file of ['README.md','README.en.md','docs/verification.md']) {
+  const commands = read(file).match(/moon add Ksuserkqy\/livepair@[^\s`]+/g) ?? [];
+  assert.ok(commands.length && commands.every(command => command === 'moon add '+reference),
+    'Check the install commands in '+file);
+}
 const libraries = ['audit','metadata','report'];
 const moon = (cwd,...args) => execFileSync('moon',args,
   {cwd,encoding:'utf8',stdio:['ignore','pipe','inherit']}).trim();
@@ -67,7 +72,6 @@ function runConsumer(folder) {
   }
 
   const example = read('README.md').split('## 在 MoonBit 项目中使用')[1].split('\n## ')[0];
-  assert.ok(example.includes('moon add '+reference));
   const blocks = [...example.matchAll(/^```moonbit\n([\s\S]+?)^```$/gm)];
   assert.equal(blocks.length,2);
   writeFileSync(join(app,'moon.pkg'),blocks[0][1]);
@@ -98,7 +102,9 @@ function runConsumer(folder) {
     assert.equal(moon(app,'run','memory','--target',target),output);
     console.log('Verified '+reference+' README and embedded examples on '+target+'.');
   }
-  moon(app,'test','test/media','--target','wasm-gc','--deny-warn');
+  // Re-run the actual media regressions through the public dependency.
+  const tests = moon(app,'test','test/media','--target',targets.join(','),'--deny-warn');
+  console.log(tests);
 }
 
 const temp = mkdtempDisposableSync(join(tmpdir(),'livepair-consumer-'));

@@ -1,6 +1,6 @@
 # LivePair
 
-[简体中文](README.md) · [MoonBit example](https://github.com/Ksuserkqy/moonLivePair/blob/main/examples/memory/main.mbt) · [MIT](LICENSE)
+[简体中文](README.md) · [MoonBit example](https://github.com/Ksuserkqy/moonLivePair/blob/main/examples/memory/main.mbt) · [Reproduce v0.3.1](https://github.com/Ksuserkqy/moonLivePair/blob/v0.3.1/docs/verification.md) · [MIT](LICENSE)
 
 Both folders contain six files. Only one of three Live Photo pairs has both of its original files in the backup. LivePair shows how a renamed movie, a replaced photo and a transcoded video lead to three different outcomes.
 
@@ -23,7 +23,7 @@ The browser cannot reliably check hard links, overlapping roots or filesystem ch
 
 ## Install the MoonBit library
 
-Run `moon add Ksuserkqy/livepair@0.3.0` in a MoonBit project. The [Mooncakes module](https://mooncakes.io/docs/Ksuserkqy/livepair) contains three portable packages for JS, Wasm GC and Native. Import `Ksuserkqy/livepair/audit` and call `@audit.verify_bytes(originals, backups)` with two arrays of relative names and bytes. The result hides names by default. You can also import `Ksuserkqy/livepair/metadata` to parse a pairing identifier or `Ksuserkqy/livepair/report` for a read-only checklist.
+Run `moon add Ksuserkqy/livepair@0.3.1` in a MoonBit project. The [Mooncakes module](https://mooncakes.io/docs/Ksuserkqy/livepair) contains three portable packages for JS, Wasm GC and Native. Import `Ksuserkqy/livepair/audit` and call `@audit.verify_bytes(originals, backups)` with two arrays of relative names and bytes. The result hides names by default. You can also import `Ksuserkqy/livepair/metadata` to parse a pairing identifier or `Ksuserkqy/livepair/report` for a read-only checklist.
 
 Try the [standalone example](README.md#在-moonbit-项目中使用). With identical, truncated movies on both sides, it reports zero complete pairs and blocks the preview. The repository includes a [working example with synthetic HEIC and MOV data](https://github.com/Ksuserkqy/moonLivePair/blob/main/examples/memory/main.mbt).
 

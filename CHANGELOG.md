@@ -2,6 +2,17 @@
 
 [初始原型 a566ccf](https://github.com/Ksuserkqy/moonLivePair/tree/a566ccf) 已有三组 JPG/MOV 合成样本、固定目录演示和基础测试。以下记录说明此后新增的能力，便于对照[完整变更](https://github.com/Ksuserkqy/moonLivePair/compare/a566ccf...main)。各项编号链接到实际 PR。
 
+## [v0.3.1](https://github.com/Ksuserkqy/moonLivePair/releases/tag/v0.3.1) · 2026-12-27
+
+[与 v0.3.0 比较](https://github.com/Ksuserkqy/moonLivePair/compare/v0.3.0...v0.3.1) · [固定版本复现](docs/verification.md)
+
+- [#39](https://github.com/Ksuserkqy/moonLivePair/pull/39) 编译器要求提升至 `moonc 1.0.0-rc3`，检查实际构建环境和完整公开接口。
+- [#40](https://github.com/Ksuserkqy/moonLivePair/pull/40) Linux、macOS、Windows 均运行三后端调试和发布测试。macOS 另用 Apple 框架检查合成导出。
+- [#41](https://github.com/Ksuserkqy/moonLivePair/pull/41) HEIC 图像属性丢失、图块无法覆盖画面或配置记录越界时提示复核。
+- [#42](https://github.com/Ksuserkqy/moonLivePair/pull/42) MOV 时间基准无效或视频采样总时长与媒体头矛盾时提示复核。检查兼容 64 位时长和可变帧率。
+
+两端字节相同但存在上述结构异常的文件，升级后可能从完整变为待复核。建议保留原件并重新核验。公开 API 和 JSON 字段保持兼容。
+
 ## [v0.3.0](https://github.com/Ksuserkqy/moonLivePair/releases/tag/v0.3.0) · 2026-12-27
 
 [与 v0.2.0 比较](https://github.com/Ksuserkqy/moonLivePair/compare/v0.2.0...v0.3.0) · 运行 `moon add Ksuserkqy/livepair@0.3.0` 安装 [Mooncakes 核验库](https://mooncakes.io/docs/Ksuserkqy/livepair)。离线页与 CLI 继续通过 GitHub Release 提供。
