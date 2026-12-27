@@ -10,6 +10,7 @@ fn mov(file : Span) -> String raise MetadataError {
     !movie.any(box => box.kind == b"mvex") else {
     raise Unsupported
   }
+  ignore(clock_duration(movie, movie=true))
   let chunks = []
   let mut samples = 0
   for child in movie {
@@ -22,6 +23,7 @@ fn mov(file : Span) -> String raise MetadataError {
           required_box(media, b"minf"),
           chunks,
           samples,
+          clock_duration(media, movie=false),
         )
       }
     }

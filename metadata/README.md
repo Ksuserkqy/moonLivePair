@@ -12,6 +12,7 @@
 - [图像属性](properties.mbt)从单个 iprp 的 ipma 关联表读取主图和图块在 ipco 中的属性。支持 16 / 32 位项目编号和 7 / 15 位属性索引，最多 4,096 条关联记录。每项都须关联唯一的非零 ispe 尺寸。每个 hvc1 项须关联一份版本 1 的 hvcC，检查配置数组与单元边界，每份最多 4,096 个单元。未验证参数集的编码内容。
 - [网格主图](grid.mbt)只支持版本 0 和 16 或 32 位非零输出尺寸。输出须与主图 ispe 一致。检查行列数与主图 dimg 引用数量，每个引用必须对应唯一、无保护的 hvc1 项，并且能在 iloc 定位。要求图块等大，最右列和最下行可裁边。例如 4 列各宽 399 像素，合计无法覆盖 1,600 像素的画面。即使两份数据完全一致，也会要求复核。未解码 HEVC 位流或核对每块像素。
 - MOV 要求 qt 主品牌、非空 mdat、带 vide 处理器的轨道和唯一电影级 meta。支持带或不带版本字段的 meta。按 mdta 键表的一基索引查找 UTF-8 类型的 data。不会在视频载荷或轨道级标签中搜索标识。
+- [时间字段](timing.mbt)检查电影头 mvhd 和各视频媒体头 mdhd 的时间基准与时长，支持版本 0 / 1，要求时长已知、非零且小于 2⁵² 个时间单位。使用 64 位整数累计 stts 中各段的采样数乘以间隔，须等于对应 mdhd 的时长。允许变帧率与单段零间隔。剪辑会改变电影播放时间，因此不要求 mvhd 和 mdhd 的时长相同。
 - [视频轨检查](chunks.mbt)要求非分片的本地视频。检查 stsd 帧尺寸及指向当前文件的 url 或 alis 数据引用。stsc 和 stts 的采样数要与 stsz 一致，支持固定或逐帧大小。用 stco 或 co64 的偏移计算每一块视频的范围，要求各块都在 mdat 内且互不重叠。单个文件最多检查 65,536 个视频块、1,048,576 个视频采样。分片、外部数据引用和超限布局需要复核。不会解码视频、检查音频采样或验证实况时间轨。
 - 偏移及文件大小上限为 2,147,483,647 字节。每层最多 4096 个 box，JPEG 最多检查 4096 个标记。解析器只检查定位所需结构，不保证整个文件符合格式标准。
 
@@ -48,6 +49,8 @@ node test/apple-check.mjs
 
 [CLI 测试](https://github.com/Ksuserkqy/moonLivePair/blob/main/test/cli.test.mjs)另外重组采样表，覆盖 64 位偏移、固定大小和冲突偏移表。有效索引只能证明视频块的位置有对应字节，无法判断这些字节能否解码或进行实况播放。
 
+[时间回归](https://github.com/Ksuserkqy/moonLivePair/blob/main/test/media/timing_wbtest.mbt)保留视频内容和配对字段，只改变时钟和采样间隔。合成导出中，3 个采样各占 4,096 个时间单位，最后 1 个占 12,288，合计 24,576。最后一项即使只多 1 个时间单位，也会与媒体头矛盾。另有 2³² 个时间单位的有效长轨测试，防止截断为零。
+
 ## 参考
 
 JPEG 帧与扫描头的字段约束参考 [ITU-T T.81 附录 B 第 2.2 和 2.3 节](https://www.w3.org/Graphics/JPEG/itu-t81.pdf#page=39)。[内存回归](https://github.com/Ksuserkqy/moonLivePair/blob/main/test/media/pairing_wbtest.mbt)逐项改动合成 JPEG 的帧头或扫描头，保留 Exif 和文件长度。两端共用同一个异常时也不会把该组计为完整。
@@ -56,4 +59,4 @@ JPEG 帧与扫描头的字段约束参考 [ITU-T T.81 附录 B 第 2.2 和 2.3 �
 
 图像属性参考 [MP4 注册表](https://mp4ra.org/registered-types/item-properties) 和 [OGC 对共享属性与图块的说明](https://docs.ogc.org/per/24-038r1.html)。关联索引和配置数组的布局分别对照 ISO/IEC 14496-12 的 ItemPropertyAssociationBox 与 ISO/IEC 14496-15 的 HEVCDecoderConfigurationRecord。
 
-QuickTime 采样表参考 Apple 的[采样与块映射](https://developer.apple.com/documentation/quicktime-file-format/sample-to-chunk_atom)、[块偏移表](https://developer.apple.com/documentation/quicktime-file-format/chunk_offset_atom)、[采样时间表](https://developer.apple.com/documentation/quicktime-file-format/time-to-sample_atom)和[文件格式手册](https://developer.apple.com/standards/qtff-2001.pdf)的 Data Reference Atoms 一节。
+QuickTime 采样表参考 Apple 的[采样与块映射](https://developer.apple.com/documentation/quicktime-file-format/sample-to-chunk_atom)、[块偏移表](https://developer.apple.com/documentation/quicktime-file-format/chunk_offset_atom)、[媒体头](https://developer.apple.com/documentation/quicktime-file-format/media_header_atom)、[采样时间表](https://developer.apple.com/documentation/quicktime-file-format/time-to-sample_atom)和[文件格式手册](https://developer.apple.com/standards/qtff-2001.pdf)的 Data Reference Atoms 一节。

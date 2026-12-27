@@ -87,6 +87,7 @@ fn video_chunks(
   minf : Span,
   output : Array[Span],
   previous_samples : Int32,
+  duration : Int64,
 ) -> Int32 raise MetadataError {
   let info = boxes(minf)
   let table = boxes(required_box(info, b"stbl"))
@@ -115,13 +116,7 @@ fn video_chunks(
   let expected = if unit == 0 { 12 + total * 4 } else { 12 }
   guard total > 0 && sizes.length == expected else { raise Malformed }
   let timing = records(required_box(table, b"stts"), 8)
-  let mut left = total
-  for i in 0..<(timing.length / 8) {
-    let count = timing.num(i * 8, 4)
-    guard count > 0 && count <= left else { raise Malformed }
-    left -= count
-  }
-  guard left == 0 else { raise Malformed }
+  check_timing(timing, total, duration)
   let mut seen = 0
   for i, count in counts {
     guard count <= total - seen else { raise Malformed }

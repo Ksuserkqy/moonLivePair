@@ -105,16 +105,28 @@ test "QuickTime never reads keys from media data or a displaced box" {
     assert_eq(asset_id("x.mov", patch(mov, at, b"\xff\xff\xff\xff")), None)
   }
   let mut requested = 0
+  let mut timing_bytes = 0
   let mut touched_samples = false
   let id = @metadata.parse_ranges(Mov, mov.length(), (at, n) => {
     if at < 6417 && at + n > 36 {
       touched_samples = true
     }
-    requested += n
+    // Only the two header version/flag words, their clocks and the
+    // stts delta are new. Keep the original metadata budget separate.
+    if (at >= 6433 && at + n <= 6437) ||
+      (at >= 6445 && at + n <= 6453) ||
+      (at >= 6685 && at + n <= 6689) ||
+      (at >= 6697 && at + n <= 6705) ||
+      (at >= 7061 && at + n <= 7065) {
+      timing_bytes += n
+    } else {
+      requested += n
+    }
     mov[at:at + n]
   })
   assert_eq(id, "01900000-0000-4100-8000-000000000001")
   assert_true(requested < 512)
+  assert_eq(timing_bytes, 28)
   assert_false(touched_samples)
 }
 
