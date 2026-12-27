@@ -467,15 +467,19 @@ async function stillEvidence(page) {
     assert.ok(grid.includes(info.id));
     const brokenGrid = Buffer.from(grid);
     brokenGrid.writeUInt16BE(42,references+8);
+    const narrowTiles = Buffer.from(grid);
+    const size = grid.indexOf('ispe');
+    assert.equal(grid.readUInt32BE(size+8),512);
+    narrowTiles.writeUInt32BE(399,size+8); // Four columns cover only 1,596 of 1,600 pixels.
     const jpg = fs.readFileSync('fixtures/original/IMG_001.JPG');
     assert.equal(jpg.readUInt16BE(821),0xffda);
     const brokenScan = Buffer.from(jpg);
     brokenScan[826] = 4;
-    for (const [ext,bytes,valid] of [
-      ['heic',grid,true],['heic',brokenGrid,false],
+    for (const [i,[ext,bytes,valid]] of [
+      ['heic',grid,true],['heic',brokenGrid,false],['heic',narrowTiles,false],
       ['jpg',jpg,true],['jpg',brokenScan,false],
-    ]) {
-      const dirs = ['original','backup'].map(side => path.join(tmp.path,side+'-'+ext+'-'+valid));
+    ].entries()) {
+      const dirs = ['original','backup'].map(side => path.join(tmp.path,side+'-'+i));
       for (const dir of dirs) {
         fs.mkdirSync(dir);
         fs.writeFileSync(path.join(dir,'image.'+ext),bytes);
